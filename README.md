@@ -5,8 +5,6 @@
   <img src="assets/after.gif" width="49%" alt="After: the timeline glides. 223 FPS scrolling, 192 FPS zooming">
 </p>
 
-<p align="center"><a href="assets/video.mp4">Watch the full video</a></p>
-
 # Smooth Timeline
 
 **An unofficial, open-source mod that makes the timeline of Adobe Premiere Pro 2027 move smoothly on Windows.** Your mouse and keyboard keep working exactly as before. Only the motion changes.
