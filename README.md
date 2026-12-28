@@ -1,8 +1,7 @@
 ![Smooth Timeline: before 49 FPS, after 223 FPS while scrolling](assets/banner.png)
 
 <p align="center">
-  <img src="assets/before.gif" width="49%" alt="Before: the timeline jumps at every wheel click. 49 FPS scrolling, 33 FPS zooming">
-  <img src="assets/after.gif" width="49%" alt="After: the timeline glides. 223 FPS scrolling, 192 FPS zooming">
+  <img src="assets/before-after.gif" width="100%" alt="First Before, then After. Scrolling: 49 FPS, then 223 FPS. Zooming: 33 FPS, then 192 FPS">
 </p>
 
 # Smooth Timeline
@@ -11,7 +10,7 @@
 
 > [!WARNING]
 > **Experimental. Work on a copy of your project.**
-> This mod loads a DLL into Premiere Pro while it runs. Its engine was tested on one PC only, before it was split into two mods. Cutting, undo and long sessions have not been tested systematically.
+> This mod loads a DLL into Premiere Pro while it runs. Version 1.0.0 was tested on one PC only: each mod alone, both together, turning them on and off, and hundreds of random gestures. Cutting, undo, long sessions and other PCs have not been tested yet.
 > It is not made, supported or endorsed by Adobe, and changing how Premiere Pro behaves may go against [Adobe's terms](https://www.adobe.com/legal/terms.html). Using it is your own decision and risk.
 
 ## What it does
