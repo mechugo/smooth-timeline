@@ -5,7 +5,7 @@
   <img src="assets/after.gif" width="49%" alt="After: the timeline glides. 223 FPS scrolling, 192 FPS zooming">
 </p>
 
-*The same hand on both sides. These are animated illustrations, not screen recordings. FPS is how often the timeline changed on screen, measured on one PC with a 240 Hz monitor; yours will differ. [Watch the full video](assets/video.mp4).*
+<p align="center"><a href="assets/video.mp4">Watch the full video</a></p>
 
 # Smooth Timeline
 
@@ -25,6 +25,8 @@ Premiere Pro moves its timeline in jumps: one per wheel click. With this mod the
 - Dragging the playhead, also when it scrolls at the edge
 
 Premiere still redraws at its own pace. The mod slides the pictures it has already drawn.
+
+The numbers above are how often the timeline changed on screen, measured on one PC with a 240 Hz monitor. Yours will differ. The moving pictures are illustrations.
 
 **What it does not change:** playback and the picture in the program monitor keep Premiere's own speed.
 
