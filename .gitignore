@@ -1,0 +1,9 @@
+dist/
+obj/
+*.obj
+*.dll
+*.exe
+*.lib
+*.exp
+*.pdb
+.vs/
