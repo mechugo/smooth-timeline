@@ -11,7 +11,7 @@
 
 > [!WARNING]
 > **Experimental. Work on a copy of your project.**
-> This mod loads a DLL into Premiere Pro while it runs. It has been tested on one PC only. Cutting, undo and long sessions have not been tested systematically.
+> This mod loads a DLL into Premiere Pro while it runs. Its engine was tested on one PC only, before it was split into two mods. Cutting, undo and long sessions have not been tested systematically.
 > It is not made, supported or endorsed by Adobe, and changing how Premiere Pro behaves may go against [Adobe's terms](https://www.adobe.com/legal/terms.html). Using it is your own decision and risk.
 
 ## What it does
@@ -36,7 +36,17 @@ The numbers above are how often the timeline changed on screen, measured on one 
 
 ## Install
 
-There is no ready-made download. You build it from the source, so you can see exactly what runs.
+1. Download `Smooth-Timeline-v1.0.0.zip` from the [latest release](https://github.com/mechugo/smooth-timeline/releases/latest) and extract the **whole** folder. Keep the files together.
+2. Open Premiere Pro and a **copy** of a project.
+3. Run `Smooth Timeline.exe`. Run it again to turn the mod off.
+
+The mod stays on until you close Premiere Pro. Repeat steps 2 and 3 the next time you open it.
+
+The files are not signed, so Windows or your antivirus may warn about them. If you would rather not trust a download, build it yourself.
+
+### Build it from the source
+
+This way you can see exactly what runs.
 
 ```bat
 git clone https://github.com/mechugo/smooth-timeline.git
@@ -44,12 +54,7 @@ cd smooth-timeline
 build.bat
 ```
 
-The program is now in the `dist` folder. Keep the files together.
-
-1. Open Premiere Pro and a **copy** of a project.
-2. Run `dist\Smooth Timeline.exe`. Run it again to turn the mod off.
-
-The mod stays on until you close Premiere Pro. Repeat step 2 the next time you open it.
+The program is now in the `dist` folder. Use it as in steps 2 and 3 above.
 
 ### Install with an AI assistant
 

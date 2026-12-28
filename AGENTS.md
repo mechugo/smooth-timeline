@@ -26,7 +26,7 @@ You are helping a person install or change **Smooth Timeline**, an unofficial mo
 - Do not change files in the Premiere Pro folder.
 - Do not remove the version check to force the mod into another version.
 - Do not make it start with Windows unless the person asks for that.
-- Do not download ready-made binaries of this mod from anywhere.
+- Prefer building from the source. If the person wants the ready-made files, take them only from https://github.com/mechugo/smooth-timeline/releases and compare the SHA-256 with the release notes.
 
 ## Uninstall
 
