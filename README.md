@@ -94,7 +94,7 @@ Drag on the upper half of the ruler. Off until you switch it on.
 
 **The mods stop when Premiere Pro closes.** Start them again the next time, or open the settings (the gear) and switch on **Start with Premiere Pro**. You can close the window after starting them, and open it again at any time to change something: it takes effect right away.
 
-While the program runs, its icon is next to the clock: in colour when the mods are on, grey when they are off.
+While the program runs, its icon is next to the clock: in colour when the mods are on, grey when they are off. The X only hides the window: click the icon to open it again, or right-click it and choose **Quit**. You can change that in the settings.
 
 The settings also have **Open with Windows**, which starts it as just that icon, and **Update automatically**. The button with the sun or the moon switches between the light and the dark theme.
 

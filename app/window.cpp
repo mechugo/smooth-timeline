@@ -86,14 +86,20 @@ static void tray(bool there){
   n.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;n.uCallbackMessage=WM_TRAY;n.hIcon=face(glow>0,SM_CXSMICON);wcscpy_s(n.szTip,TITLE);
   if(!inTray||!Shell_NotifyIconW(NIM_MODIFY,&n))inTray=Shell_NotifyIconW(NIM_ADD,&n)!=0;}
 static void badge(){int on=someOn()!=0;if(on==glow&&inTray)return;if(on!=glow){glow=on;SendMessageW(win,WM_SETICON,ICON_BIG,(LPARAM)face(on,SM_CXICON));SendMessageW(win,WM_SETICON,ICON_SMALL,(LPARAM)face(on,SM_CXSMICON));}tray(true);}
-static void untuck(){if(!tucked)return;tucked=false;curtain(true);ShowWindow(win,SW_SHOW);SetForegroundWindow(win);if(ctl)ctl->MoveFocus(0);if(ready)check(true);SetTimer(win,4,60,0);}   // the page needs a moment to draw itself
+static bool seen,leaving;static Str wordOpen=L"Open",wordQuit=L"Quit";   // seen: the window was opened at least once
+static void untuck(){if(!tucked)return;tucked=false;curtain(true);if(ctl)ctl->PutVisible(TRUE);ShowWindow(win,SW_SHOW);SetForegroundWindow(win);if(ctl)ctl->MoveFocus(0);if(ready&&(!seen||GetTickCount64()-looked>HOUR/60))check(true);seen=true;SetTimer(win,4,60,0);}   // the page needs a moment to draw itself
+/* the X: only the window goes, the icon stays. Without an icon there would be no way back, so then it really closes */
+static bool tuck(){if(leaving||tucked||!inTray||getIni(L"close_to_tray",L"1")==L"0")return false;tucked=seen=true;ShowWindow(win,SW_HIDE);if(ctl)ctl->PutVisible(FALSE);return true;}
+static void menu(){
+  HMENU m=CreatePopupMenu();AppendMenuW(m,MF_STRING,1,wordOpen.c_str());AppendMenuW(m,MF_STRING,2,wordQuit.c_str());SetMenuDefaultItem(m,1,FALSE);POINT p;GetCursorPos(&p);SetForegroundWindow(win);
+  int k=TrackPopupMenu(m,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,win,0);DestroyMenu(m);if(k==1)PostMessageW(win,WM_TRAY,0,WM_LBUTTONUP);if(k==2){leaving=true;PostMessageW(win,WM_CLOSE,0,0);}}
 static void drag(){POINT p;GetCursorPos(&p);ReleaseCapture();PostMessageW(win,WM_NCLBUTTONDOWN,HTCAPTION,MAKELPARAM(p.x,p.y));}
 static void message(const Str&m){
   auto is=[&](const wchar_t*k){return m.compare(0,wcslen(k),k)==0;};Str arg=m.find(':')==m.npos?L"":m.substr(m.find(':')+1);
   if(m==L"ready"){ready=true;if(LONG on=someOn())bits=on;   // already on: show what is really on
     Str l=getIni(L"language",L"");for(wchar_t c:l)if(c<'a'||c>'z'){l.clear();break;}
     Str look=getIni(L"theme",L"");if(look!=L"dark"&&look!=L"light")look.clear();
-    post(L"{\"t\":\"init\",\"theme\":\""+look+L"\",\"bits\":"+std::to_wstring(bits)+L",\"auto\":"+(autoUpdate?L"1":L"0")+L",\"updated\":"+(updated?anyLoaded()?L"2":L"1":L"0")+L",\"round\":"+(glassy?L"1":L"0")+L",\"self\":"+(runs()?L"1":L"0")+L",\"boot\":"+(boots()?L"1":L"0")+L",\"tray\":"+(getIni(L"start_hidden",L"1")==L"0"?L"0":L"1")+L",\"version\":\"" VERSION L"\",\"lang\":\""+l+L"\"}");state(0,true);}
+    post(L"{\"t\":\"init\",\"theme\":\""+look+L"\",\"bits\":"+std::to_wstring(bits)+L",\"auto\":"+(autoUpdate?L"1":L"0")+L",\"updated\":"+(updated?anyLoaded()?L"2":L"1":L"0")+L",\"round\":"+(glassy?L"1":L"0")+L",\"self\":"+(runs()?L"1":L"0")+L",\"boot\":"+(boots()?L"1":L"0")+L",\"tray\":"+(getIni(L"start_hidden",L"1")==L"0"?L"0":L"1")+L",\"stay\":"+(getIni(L"close_to_tray",L"1")==L"0"?L"0":L"1")+L",\"version\":\"" VERSION L"\",\"lang\":\""+l+L"\"}");state(0,true);}
   else if(m==L"shown"){if(glassy)seeThrough(win);static bool before;reveal();if(!tucked&&!before){SetForegroundWindow(win);if(ctl)ctl->MoveFocus(0);}if(!updating){cleanUp();if(before)check(false);else if(!updated)check(true);}before=true;updated=false;}   // in this order: the clean-up must never meet a download
   else if(m==L"drag")drag();
   else if(m==L"min")ShowWindow(win,SW_MINIMIZE);
@@ -108,7 +114,8 @@ static void message(const Str&m){
     post(L"{\"t\":\"state\",\"open\":"+std::to_wstring(shownOpen)+L",\"on\":"+(shownOn?L"1":L"0")+L",\"bits\":"+std::to_wstring(bits)+L"}");}
   else if(is(L"lang:")){if(arg.size()==2&&arg[0]>='a'&&arg[0]<='z'&&arg[1]>='a'&&arg[1]<='z')setIni(L"language",arg.c_str());}
   else if(is(L"self:")||is(L"boot:")){if(m[0]=='s')setRuns(arg==L"1");else setBoots(arg==L"1");post(L"{\"t\":\"self\",\"self\":"+Str(runs()?L"1":L"0")+L",\"boot\":"+(boots()?L"1":L"0")+L"}");}
-  else if(is(L"tray:"))setIni(L"start_hidden",arg==L"1"?L"1":L"0");
+  else if(is(L"tray:")||is(L"stay:"))setIni(m[0]=='t'?L"start_hidden":L"close_to_tray",arg==L"1"?L"1":L"0");
+  else if(is(L"words:")){size_t b=arg.find('|');if(b!=arg.npos&&arg.size()<80){wordOpen=arg.substr(0,b);wordQuit=arg.substr(b+1);}}
   else if(is(L"theme:")){if(arg==L"dark"||arg==L"light")setIni(L"theme",arg.c_str());}
   else if(is(L"auto:")){InterlockedExchange(&autoUpdate,arg==L"1");setIni(L"auto_update",autoUpdate?L"1":L"0");if(updating&&!autoUpdate)stopped=true;if(autoUpdate)check(true);}
   else if(m==L"update"){if(!updating&&!rel.version.empty())update();}
@@ -134,10 +141,11 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
   case WM_RELEASE:{Str*s=(Str*)l;if(s->empty())noAnswer();else post(L"{\"t\":\"release\",\"data\":"+*s+L"}");delete s;return 0;}
   case WM_ENGINE:{busy=false;LONG on=someOn();if(!*(const char*)l&&on&&on!=bits)changeOn(bits);state((const char*)l,true);badge();return 0;}   // a function may have been switched meanwhile
   case WM_LOOK:if(tucked)untuck();else again();return 0;                  // the program was started once more
-  case WM_TRAY:if(l==WM_LBUTTONUP||l==WM_RBUTTONUP){if(tucked)untuck();else{if(IsIconic(h))ShowWindow(h,SW_RESTORE);SetForegroundWindow(h);}}return 0;
+  case WM_CLOSE:if(tuck())return 0;break;
+  case WM_TRAY:if(l==WM_RBUTTONUP)menu();else if(l==WM_LBUTTONUP){if(tucked)untuck();else{if(IsIconic(h))ShowWindow(h,SW_RESTORE);SetForegroundWindow(h);}}return 0;
   case WM_FAILED:if(l==1){ready=false;if(web)web->NavigateToString(wide(page()).c_str());}else DestroyWindow(h);return 0;   // the page crashed: show it again. The whole browser did: close
   case WM_UPDATED:{Got g=(Got)w;updating=false;
-    if(g==GOT){Str c=L"\"" EXE L"\" --updated";if(tucked)c+=L" --startup";else if(!IsIconic(h)){RECT r;GetWindowRect(h,&r);c+=L" "+std::to_wstring(r.left)+L" "+std::to_wstring(r.top);}std::vector<wchar_t>z(c.begin(),c.end());z.push_back(0);
+    if(g==GOT){Str c=L"\"" EXE L"\" --updated";if(tucked)c+=L" --tray";else if(!IsIconic(h)){RECT r;GetWindowRect(h,&r);c+=L" "+std::to_wstring(r.left)+L" "+std::to_wstring(r.top);}std::vector<wchar_t>z(c.begin(),c.end());z.push_back(0);
       STARTUPINFOW si={sizeof si};PROCESS_INFORMATION pi;wchar_t e[700];path(e,EXE);
       if(CreateProcessW(e,z.data(),0,0,0,0,0,dir,&si,&pi)){keep();installed=false;setTries(rel.version,3);AllowSetForegroundWindow(pi.dwProcessId);CloseHandle(pi.hThread);CloseHandle(pi.hProcess);DestroyWindow(h);return 0;}   // 3: installed once is enough
       undo();installed=false;g=BUSY;}
@@ -176,7 +184,7 @@ static HRESULT onEnvironment(HRESULT e,IWebEnvironment*v){
 static bool writable(const Str&d){if(!isDir(d)&&!CreateDirectoryW(d.c_str(),0))return false;Str t=d+L"\\write.test";HANDLE f=CreateFileW(t.c_str(),GENERIC_WRITE,0,0,CREATE_ALWAYS,FILE_FLAG_DELETE_ON_CLOSE,0);if(f==INVALID_HANDLE_VALUE)return false;CloseHandle(f);return true;}
 
 int WINAPI wWinMain(HINSTANCE in,HINSTANCE,LPWSTR cmd,int){
-  GetModuleFileNameW(0,dir,560);*(wcsrchr(dir,L'\\')+1)=0;if(wcsstr(cmd,L"--wait"))return waitForPremiere();tucked=wcsstr(cmd,L"--startup")&&getIni(L"start_hidden",L"1")!=L"0";updated=wcsstr(cmd,L"--updated")!=0;int px=0,py=0;bool at=updated&&swscanf(cmd,L"--updated %d %d",&px,&py)==2;
+  GetModuleFileNameW(0,dir,560);*(wcsrchr(dir,L'\\')+1)=0;if(wcsstr(cmd,L"--wait"))return waitForPremiere();tucked=wcsstr(cmd,L"--tray")||wcsstr(cmd,L"--startup")&&getIni(L"start_hidden",L"1")!=L"0";updated=wcsstr(cmd,L"--updated")!=0;int px=0,py=0;bool at=updated&&swscanf(cmd,L"--updated %d %d",&px,&py)==2;
   HANDLE one=CreateMutexW(0,0,L"Local\\" CLASS);
   for(int i=0;one&&WaitForSingleObject(one,i?200:0)==WAIT_TIMEOUT;i++){HWND o=updated&&i<50?0:FindWindowW(CLASS,0);if(o){DWORD p=0;GetWindowThreadProcessId(o,&p);AllowSetForegroundWindow(p);if(IsIconic(o))ShowWindow(o,SW_RESTORE);SetForegroundWindow(o);PostMessageW(o,WM_LOOK,0,0);return 0;}if(i>500)return 0;}   // already open: show that one. Still finishing: wait for it
   recover();refreshWait();bits=readBits();autoUpdate=getIni(L"auto_update",L"1")!=L"0";
