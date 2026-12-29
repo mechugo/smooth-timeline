@@ -8,6 +8,9 @@
 
 **An unofficial, open-source mod that makes the timeline of Adobe Premiere Pro 2027 move smoothly on Windows.** Your mouse and keyboard keep working exactly as before. Only the motion changes.
 
+> [!TIP]
+> **From the same creator: [Mouse Scroll Zoom](https://github.com/mechugo/mouse-scroll-zoom).** Zoom the timeline with just the scroll wheel, no Alt key. The two mods work together.
+
 > [!WARNING]
 > **Experimental. Work on a copy of your project.**
 > This mod loads a DLL into Premiere Pro while it runs. Version 1.0.0 was tested on one PC only: each mod alone, both together, turning them on and off, and hundreds of random gestures. Cutting, undo, long sessions and other PCs have not been tested yet.
