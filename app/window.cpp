@@ -27,7 +27,7 @@
 #define HOUR 3600000
 #endif
 #define PAGE L"https://github.com/" REPO
-enum{WM_POST=WM_APP+1,WM_ENGINE,WM_RELEASE,WM_UPDATED,WM_PLAIN,WM_FAILED,WM_LOOK};enum{W=1120,H=718};
+enum{WM_POST=WM_APP+1,WM_ENGINE,WM_RELEASE,WM_UPDATED,WM_PLAIN,WM_FAILED,WM_LOOK,WM_TRAY};enum{W=1120,H=718};
 static HWND win;static IWebController*ctl;static IWebView*web;static LONG bits,shownOn=-1,shownOpen=-1;static volatile bool closing,installed,stopped,checking;static bool glassy,tucked,missing,busy,mayInstall,ready,updated,updating;static volatile LONG autoUpdate;static Release rel;
 static void ini(wchar_t*o){path(o,L"settings.ini");}
 static void setIni(const wchar_t*k,const wchar_t*v){wchar_t m[700];ini(m);WritePrivateProfileStringW(L"program",k,v,m);}
@@ -61,7 +61,7 @@ static bool start(LPTHREAD_START_ROUTINE f,void*p=0,HANDLE*keep=0){HANDLE t=Crea
 /* looks for a new version when the window opens or comes back, and once an hour. Only the first look may install by itself: nobody wants a window that restarts in the middle of the work */
 static ULONGLONG looked;
 static void check(bool first){if(updating)return;looked=GetTickCount64();if(checking){mayInstall|=first;return;}mayInstall=first;checking=true;if(!start(checkJob))checking=false;}
-static void again(bool first=false){if(first||GetTickCount64()-looked>HOUR/60)check(first);}
+static void again(){if(GetTickCount64()-looked>HOUR/60)check(false);}
 static void update(){updating=true;stopped=false;if(!start(updateJob,0,&updateRun)){updating=false;up(L"bad");}}
 /* a version that did not work is left alone after three tries, or at once if its files are wrong */
 static int tries(const Str&v){return getIni(L"tried",L"")==v?_wtoi(getIni(L"tries",L"0").c_str()):0;}
@@ -76,14 +76,24 @@ static void state(const char*err=0,bool force=false){
 static void noAnswer(){if(mayInstall&&!updating)up(rel.version.empty()?L"offline":tries(rel.version)>=3?L"bad":L"new");}
 /* the window is on the screen from the start but Windows does not show it: that way the page can draw itself, and the window appears complete */
 static void curtain(bool on){BOOL b=on;DwmSetWindowAttribute(win,DWMWA_CLOAK,&b,sizeof b);}
-static void reveal(){if(tucked)ShowWindow(win,SW_SHOWMINNOACTIVE);curtain(false);shade(win);}
+static void reveal(){if(tucked)return;curtain(false);shade(win);}
+/* the icon next to the clock is there while the program runs: in colour when the mods are on, grey when they are off. The one in the taskbar does the same.
+   Started with Windows, that icon is all there is; a click on it, or starting the program again, opens the window */
+static bool inTray;static UINT taskbar;static int glow=-1;
+static HICON face(bool on,int m){return(HICON)LoadImageW(GetModuleHandleW(0),MAKEINTRESOURCEW(on?1:2),IMAGE_ICON,GetSystemMetrics(m),GetSystemMetrics(m),LR_SHARED);}
+static void tray(bool there){
+  NOTIFYICONDATAW n={sizeof n};n.hWnd=win;n.uID=1;if(!there){if(inTray)Shell_NotifyIconW(NIM_DELETE,&n);inTray=false;return;}
+  n.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;n.uCallbackMessage=WM_TRAY;n.hIcon=face(glow>0,SM_CXSMICON);wcscpy_s(n.szTip,TITLE);
+  if(!inTray||!Shell_NotifyIconW(NIM_MODIFY,&n))inTray=Shell_NotifyIconW(NIM_ADD,&n)!=0;}
+static void badge(){int on=someOn()!=0;if(on==glow&&inTray)return;if(on!=glow){glow=on;SendMessageW(win,WM_SETICON,ICON_BIG,(LPARAM)face(on,SM_CXICON));SendMessageW(win,WM_SETICON,ICON_SMALL,(LPARAM)face(on,SM_CXSMICON));}tray(true);}
+static void untuck(){if(!tucked)return;tucked=false;curtain(true);ShowWindow(win,SW_SHOW);SetForegroundWindow(win);if(ctl)ctl->MoveFocus(0);if(ready)check(true);SetTimer(win,4,60,0);}   // the page needs a moment to draw itself
 static void drag(){POINT p;GetCursorPos(&p);ReleaseCapture();PostMessageW(win,WM_NCLBUTTONDOWN,HTCAPTION,MAKELPARAM(p.x,p.y));}
 static void message(const Str&m){
   auto is=[&](const wchar_t*k){return m.compare(0,wcslen(k),k)==0;};Str arg=m.find(':')==m.npos?L"":m.substr(m.find(':')+1);
   if(m==L"ready"){ready=true;if(LONG on=someOn())bits=on;   // already on: show what is really on
     Str l=getIni(L"language",L"");for(wchar_t c:l)if(c<'a'||c>'z'){l.clear();break;}
     Str look=getIni(L"theme",L"");if(look!=L"dark"&&look!=L"light")look.clear();
-    post(L"{\"t\":\"init\",\"theme\":\""+look+L"\",\"bits\":"+std::to_wstring(bits)+L",\"auto\":"+(autoUpdate?L"1":L"0")+L",\"updated\":"+(updated?anyLoaded()?L"2":L"1":L"0")+L",\"round\":"+(glassy?L"1":L"0")+L",\"self\":"+(runs()?L"1":L"0")+L",\"boot\":"+(boots()?L"1":L"0")+L",\"version\":\"" VERSION L"\",\"lang\":\""+l+L"\"}");state(0,true);}
+    post(L"{\"t\":\"init\",\"theme\":\""+look+L"\",\"bits\":"+std::to_wstring(bits)+L",\"auto\":"+(autoUpdate?L"1":L"0")+L",\"updated\":"+(updated?anyLoaded()?L"2":L"1":L"0")+L",\"round\":"+(glassy?L"1":L"0")+L",\"self\":"+(runs()?L"1":L"0")+L",\"boot\":"+(boots()?L"1":L"0")+L",\"tray\":"+(getIni(L"start_hidden",L"1")==L"0"?L"0":L"1")+L",\"version\":\"" VERSION L"\",\"lang\":\""+l+L"\"}");state(0,true);}
   else if(m==L"shown"){if(glassy)seeThrough(win);static bool before;reveal();if(!tucked&&!before){SetForegroundWindow(win);if(ctl)ctl->MoveFocus(0);}if(!updating){cleanUp();if(before)check(false);else if(!updated)check(true);}before=true;updated=false;}   // in this order: the clean-up must never meet a download
   else if(m==L"drag")drag();
   else if(m==L"min")ShowWindow(win,SW_MINIMIZE);
@@ -98,6 +108,7 @@ static void message(const Str&m){
     post(L"{\"t\":\"state\",\"open\":"+std::to_wstring(shownOpen)+L",\"on\":"+(shownOn?L"1":L"0")+L",\"bits\":"+std::to_wstring(bits)+L"}");}
   else if(is(L"lang:")){if(arg.size()==2&&arg[0]>='a'&&arg[0]<='z'&&arg[1]>='a'&&arg[1]<='z')setIni(L"language",arg.c_str());}
   else if(is(L"self:")||is(L"boot:")){if(m[0]=='s')setRuns(arg==L"1");else setBoots(arg==L"1");post(L"{\"t\":\"self\",\"self\":"+Str(runs()?L"1":L"0")+L",\"boot\":"+(boots()?L"1":L"0")+L"}");}
+  else if(is(L"tray:"))setIni(L"start_hidden",arg==L"1"?L"1":L"0");
   else if(is(L"theme:")){if(arg==L"dark"||arg==L"light")setIni(L"theme",arg.c_str());}
   else if(is(L"auto:")){InterlockedExchange(&autoUpdate,arg==L"1");setIni(L"auto_update",autoUpdate?L"1":L"0");if(updating&&!autoUpdate)stopped=true;if(autoUpdate)check(true);}
   else if(m==L"update"){if(!updating&&!rel.version.empty())update();}
@@ -110,18 +121,20 @@ static void message(const Str&m){
 static double fit(HMONITOR mon,int&w,int&h){UINT dpi=win?GetDpiForWindow(win):GetDpiForSystem();MONITORINFO i={sizeof i};GetMonitorInfoW(mon,&i);double s=dpi/96.0,f=min(1.0,min((i.rcWork.right-i.rcWork.left)/(W*s),(i.rcWork.bottom-i.rcWork.top)/(H*s)));w=(int)(W*s*f+.5);h=(int)(H*s*f+.5);return f;}
 static void layout(){if(!ctl)return;int w,h;double f=fit(MonitorFromWindow(win,MONITOR_DEFAULTTONEAREST),w,h);RECT r;GetClientRect(win,&r);ctl->PutBoundsAndZoom(r,f);}
 static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
+  if(m==taskbar&&m){inTray=false;tray(true);return 0;}            // Windows started its taskbar again
   switch(m){
   case WM_NCCALCSIZE:if(w)return 0;break;                                  // the page draws the title bar
-  case WM_SIZE:{static bool away;if(w==SIZE_MINIMIZED)away=true;else if(away){away=false;bool f=tucked;tucked=false;if(ready)again(f);}}if(ctl){ctl->PutVisible(w!=SIZE_MINIMIZED);layout();}break;
+  case WM_SIZE:{static bool away;if(w==SIZE_MINIMIZED)away=true;else if(away){away=false;if(ready)again();}}if(ctl){ctl->PutVisible(w!=SIZE_MINIMIZED);layout();}break;
   case WM_MOVE:if(ctl)ctl->ParentMoved();break;
   case WM_WINDOWPOSCHANGED:shade(h);break;                                 // WM_SIZE and WM_MOVE come after it
   case WM_SETFOCUS:if(ctl)ctl->MoveFocus(0);return 0;
   case WM_DPICHANGED:{RECT*r=(RECT*)l;int x,y;fit(MonitorFromRect(r,MONITOR_DEFAULTTONEAREST),x,y);SetWindowPos(h,0,r->left,r->top,x,y,SWP_NOZORDER|SWP_NOACTIVATE);layout();return 0;}
-  case WM_TIMER:if(w==1)state();else if(w==3)check(false);else{KillTimer(h,2);reveal();}return 0;
+  case WM_TIMER:if(w==1){state();badge();}else if(w==3)check(false);else if(w==4){KillTimer(h,4);reveal();}else{KillTimer(h,2);reveal();}return 0;
   case WM_POST:{Str*s=(Str*)l;post(*s);delete s;return 0;}
   case WM_RELEASE:{Str*s=(Str*)l;if(s->empty())noAnswer();else post(L"{\"t\":\"release\",\"data\":"+*s+L"}");delete s;return 0;}
-  case WM_ENGINE:{busy=false;LONG on=someOn();if(!*(const char*)l&&on&&on!=bits)changeOn(bits);state((const char*)l,true);return 0;}   // a function may have been switched meanwhile
-  case WM_LOOK:again();return 0;                                          // the program was started once more
+  case WM_ENGINE:{busy=false;LONG on=someOn();if(!*(const char*)l&&on&&on!=bits)changeOn(bits);state((const char*)l,true);badge();return 0;}   // a function may have been switched meanwhile
+  case WM_LOOK:if(tucked)untuck();else again();return 0;                  // the program was started once more
+  case WM_TRAY:if(l==WM_LBUTTONUP||l==WM_RBUTTONUP){if(tucked)untuck();else{if(IsIconic(h))ShowWindow(h,SW_RESTORE);SetForegroundWindow(h);}}return 0;
   case WM_FAILED:if(l==1){ready=false;if(web)web->NavigateToString(wide(page()).c_str());}else DestroyWindow(h);return 0;   // the page crashed: show it again. The whole browser did: close
   case WM_UPDATED:{Got g=(Got)w;updating=false;
     if(g==GOT){Str c=L"\"" EXE L"\" --updated";if(tucked)c+=L" --startup";else if(!IsIconic(h)){RECT r;GetWindowRect(h,&r);c+=L" "+std::to_wstring(r.left)+L" "+std::to_wstring(r.top);}std::vector<wchar_t>z(c.begin(),c.end());z.push_back(0);
@@ -130,7 +143,7 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
       undo();installed=false;g=BUSY;}
     if(g!=LOST)setTries(rel.version,g==WRONG?3:tries(rel.version)+1);
     if(g==LOST&&stopped&&autoUpdate)check(true);else up(g!=LOST?L"bad":L"new");return 0;}
-  case WM_DESTROY:closing=true;cancelRequest();if(ctl){ctl->Close();ctl->Release();ctl=0;}shadeOff();PostQuitMessage(0);return 0;}
+  case WM_DESTROY:closing=true;cancelRequest();if(ctl){ctl->Close();ctl->Release();ctl=0;}shadeOff();tray(false);PostQuitMessage(0);return 0;}
   return DefWindowProcW(h,m,w,l);}
 
 static void drop(){DestroyWindow(win);MSG m;while(PeekMessageW(&m,0,0,0,PM_REMOVE)){}}   // also takes back the quit message, or the next box would close at once
@@ -145,7 +158,7 @@ static int plain(){
     e==L"missing"?DLL L" is missing. Extract the whole folder and keep the files together.":L"Could not turn on. Close Premiere Pro, open it again and try once more.";}
   MessageBoxW(0,t.c_str(),TITLE,MB_OK|MB_ICONINFORMATION|MB_TOPMOST);return 0;}
 
-static HRESULT onMessage(IWebView*,IWebMessageArgs*a){LPWSTR s=0;if(SUCCEEDED(a->AsString(&s))&&s){message(s);CoTaskMemFree(s);}return S_OK;}
+static HRESULT onMessage(IWebView*,IWebMessageArgs*a){LPWSTR s=0;if(SUCCEEDED(a->AsString(&s))&&s){message(s);CoTaskMemFree(s);badge();}return S_OK;}
 static HRESULT onNavigate(IWebView*,INavigationArgs*a){if(ready)a->PutCancel(TRUE);return S_OK;}   // the page never goes anywhere else
 static HRESULT onFailed(IWebView*,IFailedArgs*a){int k=9;if(SUCCEEDED(a->Kind(&k))&&k<2)PostMessageW(win,WM_FAILED,0,k);return S_OK;}
 static HRESULT onController(HRESULT e,IWebController*c){
@@ -163,9 +176,9 @@ static HRESULT onEnvironment(HRESULT e,IWebEnvironment*v){
 static bool writable(const Str&d){if(!isDir(d)&&!CreateDirectoryW(d.c_str(),0))return false;Str t=d+L"\\write.test";HANDLE f=CreateFileW(t.c_str(),GENERIC_WRITE,0,0,CREATE_ALWAYS,FILE_FLAG_DELETE_ON_CLOSE,0);if(f==INVALID_HANDLE_VALUE)return false;CloseHandle(f);return true;}
 
 int WINAPI wWinMain(HINSTANCE in,HINSTANCE,LPWSTR cmd,int){
-  GetModuleFileNameW(0,dir,560);*(wcsrchr(dir,L'\\')+1)=0;if(wcsstr(cmd,L"--wait"))return waitForPremiere();tucked=wcsstr(cmd,L"--startup")!=0;updated=wcsstr(cmd,L"--updated")!=0;int px=0,py=0;bool at=updated&&swscanf(cmd,L"--updated %d %d",&px,&py)==2;
+  GetModuleFileNameW(0,dir,560);*(wcsrchr(dir,L'\\')+1)=0;if(wcsstr(cmd,L"--wait"))return waitForPremiere();tucked=wcsstr(cmd,L"--startup")&&getIni(L"start_hidden",L"1")!=L"0";updated=wcsstr(cmd,L"--updated")!=0;int px=0,py=0;bool at=updated&&swscanf(cmd,L"--updated %d %d",&px,&py)==2;
   HANDLE one=CreateMutexW(0,0,L"Local\\" CLASS);
-  for(int i=0;one&&WaitForSingleObject(one,i?200:0)==WAIT_TIMEOUT;i++){HWND o=updated&&i<50?0:FindWindowW(CLASS,0);if(o){if(IsIconic(o))ShowWindow(o,SW_RESTORE);SetForegroundWindow(o);PostMessageW(o,WM_LOOK,0,0);return 0;}if(i>500)return 0;}   // already open: show that one. Still finishing: wait for it
+  for(int i=0;one&&WaitForSingleObject(one,i?200:0)==WAIT_TIMEOUT;i++){HWND o=updated&&i<50?0:FindWindowW(CLASS,0);if(o){DWORD p=0;GetWindowThreadProcessId(o,&p);AllowSetForegroundWindow(p);if(IsIconic(o))ShowWindow(o,SW_RESTORE);SetForegroundWindow(o);PostMessageW(o,WM_LOOK,0,0);return 0;}if(i>500)return 0;}   // already open: show that one. Still finishing: wait for it
   recover();refreshWait();bits=readBits();autoUpdate=getIni(L"auto_update",L"1")!=L"0";
   CoInitializeEx(0,COINIT_APARTMENTTHREADED);wchar_t l[700];path(l,L"WebView2Loader.dll");HMODULE lib=LoadLibraryExW(l,0,LOAD_WITH_ALTERED_SEARCH_PATH);CreateEnvironment make=lib?(CreateEnvironment)GetProcAddress(lib,"CreateCoreWebView2EnvironmentWithOptions"):0;if(!make){missing=true;return plain();}
   WNDCLASSEXW c={sizeof c};c.lpfnWndProc=proc;c.hInstance=in;c.lpszClassName=CLASS;c.hCursor=LoadCursorW(0,MAKEINTRESOURCEW(32512));c.hbrBackground=CreateSolidBrush(dark()?RGB(0x13,0x13,0x16):RGB(0xFB,0xFB,0xFD));c.hIcon=LoadIconW(in,MAKEINTRESOURCEW(1));RegisterClassExW(&c);
@@ -173,7 +186,7 @@ int WINAPI wWinMain(HINSTANCE in,HINSTANCE,LPWSTR cmd,int){
   win=CreateWindowExW(0,CLASS,TITLE,WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,z.x,z.y,100,100,0,0,in,0);if(!win)return plain();
   fit(mon,w,h);MONITORINFO mi={sizeof mi};GetMonitorInfoW(mon,&mi);if(at){px=max(mi.rcWork.left,min(px,mi.rcWork.right-w));py=max(mi.rcWork.top,min(py,mi.rcWork.bottom-h));}else{px=(mi.rcWork.left+mi.rcWork.right-w)/2;py=(mi.rcWork.top+mi.rcWork.bottom-h)/2;}
   MARGINS g={0,0,1,0};DwmExtendFrameIntoClientArea(win,&g);rounded=askRound(win);SetWindowPos(win,0,px,py,w,h,SWP_NOZORDER|SWP_FRAMECHANGED|SWP_NOACTIVATE);
-  if(!tucked)curtain(true);ShowWindow(win,tucked?SW_SHOWMINNOACTIVE:SW_SHOWNOACTIVATE);
+  taskbar=RegisterWindowMessageW(L"TaskbarCreated");badge();if(!tucked){curtain(true);ShowWindow(win,SW_SHOWNOACTIVATE);}
   Str data=Str(dir)+L"webview";if(!writable(data)){wchar_t t[300];GetTempPathW(300,t);data=Str(t)+L"TimelineTweaks";}
   {wchar_t a[2000]=L"";GetEnvironmentVariableW(L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",a,1800);SetEnvironmentVariableW(L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",(Str(a)+L" --disable-background-networking --disable-component-update --disable-gpu --disable-features=CalculateNativeWinOcclusion").c_str());}   // the page needs no internet: ask WebView2 to keep quiet too. The last two are for speed: getting the graphics card ready for this small page took over a second, and it is better left to Premiere Pro
   auto*e=new Callback<IEnvironmentDone,HRESULT,IWebEnvironment*>(onEnvironment);if(FAILED(make(0,data.c_str(),0,e))){drop();return plain();}e->Release();

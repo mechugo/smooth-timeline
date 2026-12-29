@@ -94,7 +94,9 @@ Drag on the upper half of the ruler. Off until you switch it on.
 
 **The mods stop when Premiere Pro closes.** Start them again the next time, or open the settings (the gear) and switch on **Start with Premiere Pro**. You can close the window after starting them, and open it again at any time to change something: it takes effect right away.
 
-The settings also have **Open with Windows** and **Update automatically**. The button with the sun or the moon switches between the light and the dark theme.
+While the program runs, its icon is next to the clock: in colour when the mods are on, grey when they are off.
+
+The settings also have **Open with Windows**, which starts it as just that icon, and **Update automatically**. The button with the sun or the moon switches between the light and the dark theme.
 
 The files are not signed, so Windows or your antivirus may warn about them. If you would rather not trust a download, [build it yourself](#build-it-from-the-source).
 
@@ -204,7 +206,7 @@ Switch off **Start with Premiere Pro** and **Open with Windows** if you used the
 `Timeline Tweaks.exe` finds the running Premiere Pro and loads `timeline_tweaks.dll` into it with `CreateRemoteThread` and `LoadLibraryW`. The DLL redirects a few Windows functions (such as `DispatchMessage` and `InvalidateRect`) **in memory**, in Premiere's import table. That is how it knows when the timeline was drawn, and how it turns your gestures into ones Premiere already understands. A DirectComposition layer over the timeline shows the smooth motion.
 
 - No Adobe file is changed, and none is included here. The program only reads the version number of Premiere Pro.
-- **Start with Premiere Pro** and **Open with Windows** are off until you switch them on. The first one starts a small helper with Windows, without a window, that waits for Premiere Pro to open. The second one opens this window, minimized. They are the entries `Timeline Tweaks` and `Timeline Tweaks launcher` in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, and switching them off removes them.
+- **Start with Premiere Pro** and **Open with Windows** are off until you switch them on. The first one starts a small helper with Windows, without a window, that waits for Premiere Pro to open. The second one starts this program as an icon next to the clock, or with its window if you switch off **Open minimized**. They are the entries `Timeline Tweaks` and `Timeline Tweaks launcher` in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, and switching them off removes them.
 - No telemetry and no administrator rights. The only connection the program makes is the [update check](#updates).
 - It does not touch licensing, activation or any protection in Premiere Pro.
 

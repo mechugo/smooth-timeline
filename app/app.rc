@@ -1,6 +1,7 @@
 #include <windows.h>
 #include "version.h"
 1 ICON "app.ico"
+2 ICON "icon-off.ico"
 1 RT_MANIFEST "app.manifest"
 index.html RCDATA "ui/index.html"
 text.js RCDATA "ui/text.js"
