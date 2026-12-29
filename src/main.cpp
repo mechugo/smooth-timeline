@@ -1,6 +1,7 @@
 // Merges InvalidateRect calls made while the host handles ONE mouse-wheel message.
 // In-memory import-table hook of the main exe only; no host file or host function is modified.
 #include "shared.h"
+#pragma comment(lib,"version.lib")
 #pragma comment(lib,"gdi32.lib")
 #include <stdio.h>
 #include <math.h>
@@ -137,6 +138,8 @@ static void headStop(bool now_){if(phd.on){phd.on=false;smHeadEnd(now_);}}
 static bool onMarker(POINT);static bool range(int&,int&);static int splitY();
 static bool onOther(int x,int cy){POINT c={x,cy};int a,b;return onMarker(c)||(cy<splitY()&&range(a,b)&&(abs(x-a)<=6||abs(x-b)<=6));}   // a marker or an In/Out edge is taken instead
 static const BYTE LBT_=4;
+/* how far past the right edge the pointer has to be before the host scrolls: Premiere Pro 2026 starts some pixels later than 2027 */
+static int edgeOut(){static int v=0;if(!v){v=12;wchar_t p[600];static BYTE b[8192];VS_FIXEDFILEINFO*i=0;UINT l;if(GetModuleFileNameW(0,p,600)&&GetFileVersionInfoW(p,0,sizeof b,b)&&VerQueryValueW(b,L"\\",(void**)&i,&l)&&HIWORD(i->dwFileVersionMS)==26)v=20;}return v;}
 static void headTry(){ // the host may move its playhead a moment after the press: keep trying while the button is down
   if(smHeadOn())return;O(hUpd,BOOL(WINAPI*)(HWND))(tl);POINT o={0,0};ClientToScreen(tl,&o);if(smHeadStart(tl,gQ.top,gQ.left+2,gRightEdge(),phd.x,o.x,EMU_ON,EMU_X))S->vN[4]++;}
 static LRESULT barDown(const MSG*m,tDisp f){int x=(short)LOWORD(m->lParam),cy=(short)HIWORD(m->lParam),y,x0,x1,k0,k1;barStop();headStop(true);
@@ -176,7 +179,7 @@ static LRESULT core(const MSG*m,tDisp f){
       if(smHeadOn()&&(x<=lo+4||x>=hi-4)&&(scroller||(q==WM_MOUSEMOVE&&out>4))&&smHeadLeft()>max(v*.1,50.0))return 0;
       owner=t;active=true;np=0;plain=false;LONG64 c0=S->invCalls;LRESULT r=0;
       /* the further outside the pointer, the larger the host's jumps: it only ever sees it just past the edge */
-      MSG n=*m;Ov keep=ov;if(out>12&&smHeadOn()){int cx=x<lo?lo-12:hi+12;POINT s={cx,0};ClientToScreen(tl,&s);POINT g={0,0};xGCP(&g);ov.on=true;ov.m=q==WM_LBUTTONUP?0:LBT_;ov.p.x=s.x;ov.p.y=g.y;if(q!=WM_TIMER)n.lParam=MAKELPARAM(cx,HIWORD(m->lParam));}
+      MSG n=*m;Ov keep=ov;if(out>edgeOut()&&smHeadOn()){int cx=x<lo?lo-12:hi+edgeOut();POINT s={cx,0};ClientToScreen(tl,&s);POINT g={0,0};xGCP(&g);ov.on=true;ov.m=q==WM_LBUTTONUP?0:LBT_;ov.p.x=s.x;ov.p.y=g.y;if(q!=WM_TIMER)n.lParam=MAKELPARAM(cx,HIWORD(m->lParam));}
       __try{r=f(&n);}__finally{ov=keep;flush();active=false;}
       if(IsWindow(tl)&&(S->invCalls!=c0||q==WM_LBUTTONUP)){
         if(!smHeadOn()){if(q!=WM_LBUTTONUP)headTry();}

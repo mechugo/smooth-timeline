@@ -7,7 +7,7 @@
 <h1 align="center">Timeline Tweaks</h1>
 
 <p align="center">
-  <b>Small mods for Adobe Premiere Pro 2027 on Windows, in one program.</b><br>
+  <b>Small mods for Adobe Premiere Pro 2026 and 2027 on Windows, in one program.</b><br>
   Open it, choose what you want, click <b>Turn on</b>. Free, open source and unofficial.
 </p>
 
@@ -83,7 +83,7 @@ Drag on the upper half of the ruler. Off until you switch it on.
 
 > [!WARNING]
 > **Experimental. Work on a copy of your project.**
-> This program loads a DLL into Premiere Pro while it runs. The code inside Premiere Pro is the same as in the two 1.0.0 mods, which were tested on one PC only: each alone, both together, turning them on and off, and hundreds of random gestures. Cutting, undo, long sessions and other PCs have not been tested yet.
+> This program loads a DLL into Premiere Pro while it runs. It was tested on one PC only, with Premiere Pro 26.5.2 and 27.0.1: every function, turning it on and off, and hundreds of random gestures, after which no clip or marker had moved. Cutting, undo, long sessions and other PCs have not been tested yet.
 > It is not made, supported or endorsed by Adobe, and changing how Premiere Pro behaves may go against [Adobe's terms](https://www.adobe.com/legal/terms.html). Using it is your own decision and risk.
 
 ## Install
@@ -131,7 +131,7 @@ The files are not signed, so Windows or your antivirus may warn about them. If y
 ## Requirements
 
 - Windows 10 or 11, 64-bit
-- Adobe Premiere Pro 2027 (version 27), your own licensed copy. Other versions are refused.
+- Adobe Premiere Pro 2026 or 2027 (version 26 or 27), your own licensed copy. Other versions are refused. If both are open, **Turn on** works in both.
 - Microsoft Edge WebView2 for the window. Windows 11 has it, and most Windows 10 PCs do too. Without it, the program turns on and off with a message instead, using `settings.ini`.
 
 There is no Mac or Linux version: the mod is built on parts of Windows.
@@ -186,7 +186,7 @@ If you use a coding assistant that can run commands on your PC, paste this:
 ```text
 Help me install https://github.com/mechugo/timeline-tweaks on this Windows PC.
 Read README.md and AGENTS.md first. Before running anything, tell me in plain words
-what the program does and its risks, and check that I have Premiere Pro 2027 and the
+what the program does and its risks, and check that I have Premiere Pro 2026 or 2027 and the
 Visual Studio 2022 C++ tools. Ask me before installing anything or changing any
 security setting. Then build it with build.bat and show me how to turn it on and off.
 ```

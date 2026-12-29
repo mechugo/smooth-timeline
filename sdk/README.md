@@ -1,6 +1,6 @@
 # Timeline Tweaks for developers
 
-Put the smooth timeline, or any other function of [Timeline Tweaks](https://github.com/mechugo/timeline-tweaks), in your own program. For Adobe Premiere Pro 2027 (27.x) on Windows. **Your program has to be 64-bit**, also in Python.
+Put the smooth timeline, or any other function of [Timeline Tweaks](https://github.com/mechugo/timeline-tweaks), in your own program. For Adobe Premiere Pro 2026 and 2027 (26.x, 27.x) on Windows. **Your program has to be 64-bit**, also in Python.
 
 **Only want to use the mods in Premiere Pro? You do not need this.** Download `Timeline-Tweaks-v2.0.0.zip` instead.
 
@@ -50,7 +50,7 @@ ttw_set(pid, dll, 0);                                    // everything off
 | Result | Meaning |
 |---|---|
 | `TTW_NO_ACCESS` | Premiere Pro is closed, or runs as administrator and your program does not |
-| `TTW_BAD_VERSION` | Not Premiere Pro 2027 |
+| `TTW_BAD_VERSION` | Not Premiere Pro 2026 or 2027 |
 | `TTW_NO_DLL` | No file at that path |
 | `TTW_FAILED` | The DLL did not start. Premiere Pro has to be opened again |
 
@@ -73,7 +73,7 @@ Or from the command line: `python timeline_tweaks.py smooth`, `python timeline_t
 
 `timeline_tweaks.py` shows all of this with plain Windows calls:
 
-1. **Check the version.** The file version of `Adobe Premiere Pro.exe` has to start with 27. The DLL does not check this itself, and it was made only for that version.
+1. **Check the version.** The file version of `Adobe Premiere Pro.exe` has to start with 26 or 27. The DLL does not check this itself, and it was made only for those two.
 2. **Look for the memory the DLL shares**, `Local\TimelineMods1_<pid>`. If it is there, the DLL is already loaded: skip step 3.
 3. **Load the DLL into Premiere Pro** with `OpenProcess`, `VirtualAllocEx`, `WriteProcessMemory` and `CreateRemoteThread` on `LoadLibraryW`. The path has to be a full one.
 4. **Choose the functions** in the shared memory. These are 32-bit numbers:
