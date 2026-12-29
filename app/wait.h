@@ -1,5 +1,5 @@
 #pragma once
-// "Turn on by itself": off until the person switches it on in the window.
+// "Start with Premiere Pro": off until the person switches it on in the window.
 // It adds one line to the programs that start with this Windows user (no administrator, nothing in Premiere's folders):
 //     "...\\Timeline Tweaks.exe" --wait
 // That copy has no window. It looks every two seconds whether Premiere Pro was opened, and turns on once what is chosen in settings.ini.
@@ -19,8 +19,11 @@ static void startWait(){std::wstring c=runLine();std::vector<wchar_t>z(c.begin()
 static bool setRuns(bool on){
   if(!on){stopWait();LSTATUS s=RegDeleteKeyValueW(HKEY_CURRENT_USER,RUN_KEY,RUN_NAME);return s==ERROR_SUCCESS||s==ERROR_FILE_NOT_FOUND;}
   std::wstring c=runLine();if(RegSetKeyValueW(HKEY_CURRENT_USER,RUN_KEY,RUN_NAME,REG_SZ,c.c_str(),(DWORD)(c.size()+1)*2)!=ERROR_SUCCESS)return false;startWait();return true;}
+/* "Open with Windows": a second line, for the window itself, minimized. Also off until it is switched on */
+static bool boots(){wchar_t v[900]=L"";DWORD n=sizeof v;return RegGetValueW(HKEY_CURRENT_USER,RUN_KEY,RUN_NAME L" launcher",RRF_RT_REG_SZ,0,v,&n)==ERROR_SUCCESS&&v[0];}
+static void setBoots(bool on){if(!on){RegDeleteKeyValueW(HKEY_CURRENT_USER,RUN_KEY,RUN_NAME L" launcher");return;}std::wstring c=L"\""+std::wstring(dir)+EXE+L"\" --startup";RegSetKeyValueW(HKEY_CURRENT_USER,RUN_KEY,RUN_NAME L" launcher",REG_SZ,c.c_str(),(DWORD)(c.size()+1)*2);}
 /* every time the window opens: the folder may have been moved, or the program updated */
-static void refreshWait(){if(!runs())return;stopWait();setRuns(true);}
+static void refreshWait(){if(boots())setBoots(true);if(!runs())return;stopWait();setRuns(true);}
 /* Premiere Pro is ready when its main window is there, can be used and answers */
 struct Seen{DWORD pid;bool ok;};
 static BOOL CALLBACK mainWnd(HWND h,LPARAM p){Seen*s=(Seen*)p;DWORD q=0;wchar_t c[40];GetWindowThreadProcessId(h,&q);if(q!=s->pid||!IsWindowVisible(h)||!GetClassNameW(h,c,40)||wcscmp(c,L"Premiere Pro"))return TRUE;

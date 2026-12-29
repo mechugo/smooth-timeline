@@ -26,7 +26,7 @@
 #endif
 #define PAGE L"https://github.com/" REPO
 enum{WM_POST=WM_APP+1,WM_ENGINE,WM_RELEASE,WM_UPDATED,WM_PLAIN,WM_FAILED};enum{W=1120,H=718};
-static HWND win;static IWebController*ctl;static IWebView*web;static LONG bits,shownOn=-1,shownOpen=-1;static volatile bool closing,installed;static bool missing,stopped,busy,ready,updated,updating;static volatile LONG autoUpdate;static Release rel;
+static HWND win;static IWebController*ctl;static IWebView*web;static LONG bits,shownOn=-1,shownOpen=-1;static volatile bool closing,installed;static bool tucked,missing,stopped,busy,ready,updated,updating;static volatile LONG autoUpdate;static Release rel;
 static void ini(wchar_t*o){path(o,L"settings.ini");}
 static void setIni(const wchar_t*k,const wchar_t*v){wchar_t m[700];ini(m);WritePrivateProfileStringW(L"program",k,v,m);}
 static Str getIni(const wchar_t*k,const wchar_t*d){wchar_t m[700],o[64];ini(m);GetPrivateProfileStringW(L"program",k,d,o,64,m);return o;}
@@ -72,8 +72,8 @@ static void message(const Str&m){
   if(m==L"ready"){ready=true;if(LONG on=someOn())bits=on;   // already on: show what is really on
     Str l=getIni(L"language",L"");for(wchar_t c:l)if(c<'a'||c>'z'){l.clear();break;}
     Str look=getIni(L"theme",L"");if(look!=L"dark"&&look!=L"light")look.clear();
-    post(L"{\"t\":\"init\",\"theme\":\""+look+L"\",\"bits\":"+std::to_wstring(bits)+L",\"auto\":"+(autoUpdate?L"1":L"0")+L",\"updated\":"+(updated?anyLoaded()?L"2":L"1":L"0")+L",\"self\":"+(runs()?L"1":L"0")+L",\"version\":\"" VERSION L"\",\"lang\":\""+l+L"\"}");state(0,true);}
-  else if(m==L"shown"){ShowWindow(win,SW_SHOW);SetForegroundWindow(win);if(ctl)ctl->MoveFocus(0);if(!updating){cleanUp();if(!updated)check();}}   // in this order: the clean-up must never meet a download
+    post(L"{\"t\":\"init\",\"theme\":\""+look+L"\",\"bits\":"+std::to_wstring(bits)+L",\"auto\":"+(autoUpdate?L"1":L"0")+L",\"updated\":"+(updated?anyLoaded()?L"2":L"1":L"0")+L",\"self\":"+(runs()?L"1":L"0")+L",\"boot\":"+(boots()?L"1":L"0")+L",\"version\":\"" VERSION L"\",\"lang\":\""+l+L"\"}");state(0,true);}
+  else if(m==L"shown"){if(tucked)ShowWindow(win,SW_SHOWMINNOACTIVE);else{ShowWindow(win,SW_SHOW);SetForegroundWindow(win);if(ctl)ctl->MoveFocus(0);}if(!updating){cleanUp();if(!updated)check();}}   // in this order: the clean-up must never meet a download
   else if(m==L"drag")drag();
   else if(m==L"min")ShowWindow(win,SW_MINIMIZE);
   else if(m==L"close")PostMessageW(win,WM_CLOSE,0,0);
@@ -85,7 +85,7 @@ static void message(const Str&m){
     writeBits(bits);if(!busy)changeOn(bits);shownOn=allOn();shownOpen=premieres().n>0;
     post(L"{\"t\":\"state\",\"open\":"+std::to_wstring(shownOpen)+L",\"on\":"+(shownOn?L"1":L"0")+L",\"bits\":"+std::to_wstring(bits)+L"}");}
   else if(is(L"lang:")){if(arg.size()==2&&arg[0]>='a'&&arg[0]<='z'&&arg[1]>='a'&&arg[1]<='z')setIni(L"language",arg.c_str());}
-  else if(is(L"self:")){setRuns(arg==L"1");post(L"{\"t\":\"self\",\"on\":"+Str(runs()?L"1":L"0")+L"}");}
+  else if(is(L"self:")||is(L"boot:")){if(m[0]=='s')setRuns(arg==L"1");else setBoots(arg==L"1");post(L"{\"t\":\"self\",\"self\":"+Str(runs()?L"1":L"0")+L",\"boot\":"+(boots()?L"1":L"0")+L"}");}
   else if(is(L"theme:")){if(arg==L"dark"||arg==L"light")setIni(L"theme",arg.c_str());}
   else if(is(L"auto:")){InterlockedExchange(&autoUpdate,arg==L"1");setIni(L"auto_update",autoUpdate?L"1":L"0");if(updating&&!autoUpdate)stopped=true;check();}
   else if(is(L"release:")){if(!autoUpdate||updating)return;Release r;
@@ -103,7 +103,7 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
   case WM_MOVE:if(ctl)ctl->ParentMoved();break;
   case WM_SETFOCUS:if(ctl)ctl->MoveFocus(0);return 0;
   case WM_DPICHANGED:{RECT*r=(RECT*)l;int x,y;fit(MonitorFromRect(r,MONITOR_DEFAULTTONEAREST),x,y);SetWindowPos(h,0,r->left,r->top,x,y,SWP_NOZORDER|SWP_NOACTIVATE);layout();return 0;}
-  case WM_TIMER:if(w==1)state();else{KillTimer(h,2);if(!IsWindowVisible(h))ShowWindow(h,SW_SHOW);}return 0;
+  case WM_TIMER:if(w==1)state();else{KillTimer(h,2);if(!IsWindowVisible(h))ShowWindow(h,tucked?SW_SHOWMINNOACTIVE:SW_SHOW);}return 0;
   case WM_POST:{Str*s=(Str*)l;post(*s);delete s;return 0;}
   case WM_RELEASE:{Str*s=(Str*)l;post(L"{\"t\":\"release\",\"data\":"+*s+L"}");delete s;return 0;}
   case WM_ENGINE:{busy=false;LONG on=someOn();if(!*(const char*)l&&on&&on!=bits)changeOn(bits);state((const char*)l,true);return 0;}   // a function may have been switched meanwhile
@@ -147,7 +147,7 @@ static HRESULT onEnvironment(HRESULT e,IWebEnvironment*v){
 static bool writable(const Str&d){if(!isDir(d)&&!CreateDirectoryW(d.c_str(),0))return false;Str t=d+L"\\write.test";HANDLE f=CreateFileW(t.c_str(),GENERIC_WRITE,0,0,CREATE_ALWAYS,FILE_FLAG_DELETE_ON_CLOSE,0);if(f==INVALID_HANDLE_VALUE)return false;CloseHandle(f);return true;}
 
 int WINAPI wWinMain(HINSTANCE in,HINSTANCE,LPWSTR cmd,int){
-  GetModuleFileNameW(0,dir,560);*(wcsrchr(dir,L'\\')+1)=0;if(wcsstr(cmd,L"--wait"))return waitForPremiere();updated=wcsstr(cmd,L"--updated")!=0;int px=0,py=0;bool at=updated&&swscanf(cmd,L"--updated %d %d",&px,&py)==2;
+  GetModuleFileNameW(0,dir,560);*(wcsrchr(dir,L'\\')+1)=0;if(wcsstr(cmd,L"--wait"))return waitForPremiere();tucked=wcsstr(cmd,L"--startup")!=0;updated=wcsstr(cmd,L"--updated")!=0;int px=0,py=0;bool at=updated&&swscanf(cmd,L"--updated %d %d",&px,&py)==2;
   HANDLE one=CreateMutexW(0,0,L"Local\\" CLASS);
   for(int i=0;one&&WaitForSingleObject(one,i?200:0)==WAIT_TIMEOUT;i++){HWND o=updated&&i<50?0:FindWindowW(CLASS,0);if(o){if(IsIconic(o))ShowWindow(o,SW_RESTORE);SetForegroundWindow(o);return 0;}if(i>500)return 0;}   // already open: show that one. Still finishing: wait for it
   recover();refreshWait();bits=readBits();autoUpdate=getIni(L"auto_update",L"1")!=L"0";
