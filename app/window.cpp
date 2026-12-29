@@ -74,6 +74,9 @@ static void state(const char*err=0,bool force=false){
   Str s=L"{\"t\":\"state\",\"open\":"+std::to_wstring(open)+L",\"on\":"+(on?L"1":L"0")+L",\"busy\":"+(busy?L"1":L"0");if(other)s+=L",\"bits\":"+std::to_wstring(bits);if(err)s+=L",\"err\":\""+wide(err)+L"\"";post(s+L"}");}
 /* no answer. A version that is already known stays on the screen */
 static void noAnswer(){if(mayInstall&&!updating)up(rel.version.empty()?L"offline":tries(rel.version)>=3?L"bad":L"new");}
+/* the window is on the screen from the start but Windows does not show it: that way the page can draw itself, and the window appears complete */
+static void curtain(bool on){BOOL b=on;DwmSetWindowAttribute(win,DWMWA_CLOAK,&b,sizeof b);}
+static void reveal(){if(tucked)ShowWindow(win,SW_SHOWMINNOACTIVE);curtain(false);shade(win);}
 static void drag(){POINT p;GetCursorPos(&p);ReleaseCapture();PostMessageW(win,WM_NCLBUTTONDOWN,HTCAPTION,MAKELPARAM(p.x,p.y));}
 static void message(const Str&m){
   auto is=[&](const wchar_t*k){return m.compare(0,wcslen(k),k)==0;};Str arg=m.find(':')==m.npos?L"":m.substr(m.find(':')+1);
@@ -81,7 +84,7 @@ static void message(const Str&m){
     Str l=getIni(L"language",L"");for(wchar_t c:l)if(c<'a'||c>'z'){l.clear();break;}
     Str look=getIni(L"theme",L"");if(look!=L"dark"&&look!=L"light")look.clear();
     post(L"{\"t\":\"init\",\"theme\":\""+look+L"\",\"bits\":"+std::to_wstring(bits)+L",\"auto\":"+(autoUpdate?L"1":L"0")+L",\"updated\":"+(updated?anyLoaded()?L"2":L"1":L"0")+L",\"round\":"+(glassy?L"1":L"0")+L",\"self\":"+(runs()?L"1":L"0")+L",\"boot\":"+(boots()?L"1":L"0")+L",\"version\":\"" VERSION L"\",\"lang\":\""+l+L"\"}");state(0,true);}
-  else if(m==L"shown"){if(glassy)seeThrough(win);if(tucked)ShowWindow(win,SW_SHOWMINNOACTIVE);else{ShowWindow(win,SW_SHOW);SetForegroundWindow(win);if(ctl)ctl->MoveFocus(0);}static bool before;if(!updating){cleanUp();if(before)check(false);else if(!updated)check(true);}before=true;updated=false;}   // in this order: the clean-up must never meet a download
+  else if(m==L"shown"){if(glassy)seeThrough(win);static bool before;reveal();if(!tucked&&!before){SetForegroundWindow(win);if(ctl)ctl->MoveFocus(0);}if(!updating){cleanUp();if(before)check(false);else if(!updated)check(true);}before=true;updated=false;}   // in this order: the clean-up must never meet a download
   else if(m==L"drag")drag();
   else if(m==L"min")ShowWindow(win,SW_MINIMIZE);
   else if(m==L"close")PostMessageW(win,WM_CLOSE,0,0);
@@ -114,7 +117,7 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
   case WM_WINDOWPOSCHANGED:shade(h);break;                                 // WM_SIZE and WM_MOVE come after it
   case WM_SETFOCUS:if(ctl)ctl->MoveFocus(0);return 0;
   case WM_DPICHANGED:{RECT*r=(RECT*)l;int x,y;fit(MonitorFromRect(r,MONITOR_DEFAULTTONEAREST),x,y);SetWindowPos(h,0,r->left,r->top,x,y,SWP_NOZORDER|SWP_NOACTIVATE);layout();return 0;}
-  case WM_TIMER:if(w==1)state();else if(w==3)check(false);else{KillTimer(h,2);if(!IsWindowVisible(h))ShowWindow(h,tucked?SW_SHOWMINNOACTIVE:SW_SHOW);}return 0;
+  case WM_TIMER:if(w==1)state();else if(w==3)check(false);else{KillTimer(h,2);reveal();}return 0;
   case WM_POST:{Str*s=(Str*)l;post(*s);delete s;return 0;}
   case WM_RELEASE:{Str*s=(Str*)l;if(s->empty())noAnswer();else post(L"{\"t\":\"release\",\"data\":"+*s+L"}");delete s;return 0;}
   case WM_ENGINE:{busy=false;LONG on=someOn();if(!*(const char*)l&&on&&on!=bits)changeOn(bits);state((const char*)l,true);return 0;}   // a function may have been switched meanwhile
@@ -170,8 +173,9 @@ int WINAPI wWinMain(HINSTANCE in,HINSTANCE,LPWSTR cmd,int){
   win=CreateWindowExW(0,CLASS,TITLE,WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,z.x,z.y,100,100,0,0,in,0);if(!win)return plain();
   fit(mon,w,h);MONITORINFO mi={sizeof mi};GetMonitorInfoW(mon,&mi);if(at){px=max(mi.rcWork.left,min(px,mi.rcWork.right-w));py=max(mi.rcWork.top,min(py,mi.rcWork.bottom-h));}else{px=(mi.rcWork.left+mi.rcWork.right-w)/2;py=(mi.rcWork.top+mi.rcWork.bottom-h)/2;}
   MARGINS g={0,0,1,0};DwmExtendFrameIntoClientArea(win,&g);rounded=askRound(win);SetWindowPos(win,0,px,py,w,h,SWP_NOZORDER|SWP_FRAMECHANGED|SWP_NOACTIVATE);
+  if(!tucked)curtain(true);ShowWindow(win,tucked?SW_SHOWMINNOACTIVE:SW_SHOWNOACTIVATE);
   Str data=Str(dir)+L"webview";if(!writable(data)){wchar_t t[300];GetTempPathW(300,t);data=Str(t)+L"TimelineTweaks";}
-  {wchar_t a[2000]=L"";GetEnvironmentVariableW(L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",a,1800);SetEnvironmentVariableW(L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",(Str(a)+L" --disable-background-networking --disable-component-update").c_str());}   // the page needs no internet: ask WebView2 to keep quiet too
+  {wchar_t a[2000]=L"";GetEnvironmentVariableW(L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",a,1800);SetEnvironmentVariableW(L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",(Str(a)+L" --disable-background-networking --disable-component-update --disable-gpu --disable-features=CalculateNativeWinOcclusion").c_str());}   // the page needs no internet: ask WebView2 to keep quiet too. The last two are for speed: getting the graphics card ready for this small page took over a second, and it is better left to Premiere Pro
   auto*e=new Callback<IEnvironmentDone,HRESULT,IWebEnvironment*>(onEnvironment);if(FAILED(make(0,data.c_str(),0,e))){drop();return plain();}e->Release();
   SetTimer(win,1,1000,0);SetTimer(win,2,6000,0);SetTimer(win,3,HOUR,0);bool bad=false;MSG m;
   while(GetMessageW(&m,0,0,0)>0){if(m.message==WM_PLAIN){bad=true;break;}TranslateMessage(&m);DispatchMessageW(&m);}

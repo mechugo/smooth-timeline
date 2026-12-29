@@ -178,7 +178,9 @@ $('#up .sw').onclick=()=>{auto=auto?0:1;if(auto&&up.s!='dl'&&up.s!='inst')up={s:
 $('.pick').addEventListener('focusout',e=>{if(e.relatedTarget&&!e.relatedTarget.closest('.pick'))menu(0)});
 $('.go').onclick=e=>{if(e.detail>1)return;err='';if(on){send('off')}else if(!bits){err='none'}else{busy=1;send('on')}paint()};
 window.chrome.webview.addEventListener('message',({data:m})=>{
- if(m.t=='init'){bits=m.bits;auto=m.auto;self=m.self;boot=m.boot;version=m.version;theme=m.theme||'';document.documentElement.classList.toggle('round',!!m.round);T=TEXT[m.lang]||TEXT[(navigator.language||'').slice(0,2)]||TEXT.en;stale=m.updated==2;if(m.updated)up={s:'done'};else up={s:'chk'};document.fonts.ready.then(()=>{speak();requestAnimationFrame(tick);send('shown')})}
+ if(m.t=='init'){bits=m.bits;auto=m.auto;self=m.self;boot=m.boot;version=m.version;theme=m.theme||'';document.documentElement.classList.toggle('round',!!m.round);T=TEXT[m.lang]||TEXT[(navigator.language||'').slice(0,2)]||TEXT.en;stale=m.updated==2;if(m.updated)up={s:'done'};else up={s:'chk'};document.fonts.ready.then(()=>{speak();requestAnimationFrame(tick);
+  /* once it is really drawn. A minimized window never draws, so do not wait for ever */
+  let told=0;const tell=()=>{if(!told++)send('shown')};new PerformanceObserver(()=>requestAnimationFrame(()=>setTimeout(tell))).observe({type:'paint',buffered:true});setTimeout(tell,1500)})}
  if(m.t=='state'){open=m.open;on=m.on;if(m.bits!=null&&m.bits!=bits){bits=m.bits;show(cur)}if(m.busy!=null)busy=m.busy;if(m.err!=null)err=m.err;if(!open)err='',stale=0;paint()}
  if(m.t=='self'){self=m.self;boot=m.boot;paint()}
  if(m.t=='up'){up=m;paintUp()}
