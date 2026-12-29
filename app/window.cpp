@@ -9,6 +9,7 @@
 #include <wincrypt.h>
 #pragma comment(lib,"user32.lib")
 #pragma comment(lib,"gdi32.lib")
+#pragma comment(lib,"advapi32.lib")
 #pragma comment(lib,"version.lib")
 #pragma comment(lib,"winhttp.lib")
 #pragma comment(lib,"bcrypt.lib")
@@ -17,14 +18,20 @@
 #pragma comment(lib,"shell32.lib")
 #pragma comment(lib,"ole32.lib")
 #define TITLE L"Timeline Tweaks"
+#ifdef TTW_TEST
+#define CLASS L"TimelineTweaksWindowTest"   // tests run next to the real one
+#else
 #define CLASS L"TimelineTweaksWindow"
+#endif
 #define PAGE L"https://github.com/" REPO
 enum{WM_POST=WM_APP+1,WM_ENGINE,WM_RELEASE,WM_UPDATED,WM_PLAIN,WM_FAILED};enum{W=1120,H=718};
-static HWND win;static IWebController*ctl;static IWebView*web;static LONG bits,shownOn=-1,shownOpen=-1;static volatile bool closing,installed;static DWORD paused;static bool missing,stopped,busy,ready,updated,updating;static volatile LONG autoUpdate;static Release rel;
+static HWND win;static IWebController*ctl;static IWebView*web;static LONG bits,shownOn=-1,shownOpen=-1;static volatile bool closing,installed;static bool missing,stopped,busy,ready,updated,updating;static volatile LONG autoUpdate;static Release rel;
 static void ini(wchar_t*o){path(o,L"settings.ini");}
 static void setIni(const wchar_t*k,const wchar_t*v){wchar_t m[700];ini(m);WritePrivateProfileStringW(L"program",k,v,m);}
 static Str getIni(const wchar_t*k,const wchar_t*d){wchar_t m[700],o[64];ini(m);GetPrivateProfileStringW(L"program",k,d,o,64,m);return o;}
 static void post(const Str&json){if(web&&ready)web->PostJson(json.c_str());}
+/* the theme before the page is there: the choice, or else the one of Windows */
+static bool dark(){Str t=getIni(L"theme",L"");if(!t.empty())return t==L"dark";DWORD v=1,n=sizeof v;RegGetValueW(HKEY_CURRENT_USER,L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",L"AppsUseLightTheme",RRF_RT_REG_DWORD,0,&v,&n);return !v;}
 /* from another thread: the text is freed by the window */
 static void postLater(UINT msg,const Str&s){Str*p=new Str(s);if(!PostMessageW(win,msg,0,(LPARAM)p))delete p;}
 static void up(const wchar_t*s,int p=0){postLater(WM_POST,L"{\"t\":\"up\",\"s\":\""+Str(s)+L"\",\"v\":\""+rel.version+L"\",\"p\":"+std::to_wstring(p)+L"}");}
@@ -39,8 +46,8 @@ static std::string page(){
 static Str wide(const std::string&s){int n=MultiByteToWideChar(CP_UTF8,0,s.data(),(int)s.size(),0,0);Str o(n,0);MultiByteToWideChar(CP_UTF8,0,s.data(),(int)s.size(),&o[0],n);return o;}
 
 // ---- threads: nothing slow ever runs in the window's own thread ----
-struct Job{DWORD pid;LONG bits;};
-static DWORD WINAPI engineJob(void*p){Job j=*(Job*)p;delete(Job*)p;const char*e=turnOn(j.pid,j.bits);PostMessageW(win,WM_ENGINE,0,(LPARAM)e);return 0;}
+struct Job{LONG bits;};
+static DWORD WINAPI engineJob(void*p){Job j=*(Job*)p;delete(Job*)p;const char*e=turnOn(j.bits);PostMessageW(win,WM_ENGINE,0,(LPARAM)e);return 0;}
 static DWORD WINAPI checkJob(void*){std::string j;bool ok=checkRelease(j);if(autoUpdate){if(ok)postLater(WM_RELEASE,wide(j));else up(L"offline");}return 0;}
 static DWORD WINAPI updateJob(void*){
   int last=-1;up(L"dl");Got g=download(rel,[&](int p){if(p!=last){last=p;up(L"dl",p);}return autoUpdate&&!closing;});
@@ -56,26 +63,28 @@ static void setTries(const Str&v,int n){setIni(L"tried",v.c_str());setIni(L"trie
 
 // ---- what the page shows ----
 static void state(const char*err=0,bool force=false){
-  DWORD pid=findPremiere();LONG on=ttw_get(pid),open=pid!=0;if(!force&&!err&&on==shownOn&&open==shownOpen)return;bool other=on&&!busy&&!closing&&on!=bits;if(other)bits=on;shownOn=on;shownOpen=open;   // another program chose other functions: show those
+  LONG on=allOn(),open=premieres().n>0;if(!force&&!err&&on==shownOn&&open==shownOpen)return;bool other=on&&!busy&&!closing&&on!=bits;if(other)bits=on;shownOn=on;shownOpen=open;   // another program chose other functions: show those
   Str s=L"{\"t\":\"state\",\"open\":"+std::to_wstring(open)+L",\"on\":"+(on?L"1":L"0")+L",\"busy\":"+(busy?L"1":L"0");if(other)s+=L",\"bits\":"+std::to_wstring(bits);if(err)s+=L",\"err\":\""+wide(err)+L"\"";post(s+L"}");}
 static void drag(){POINT p;GetCursorPos(&p);ReleaseCapture();PostMessageW(win,WM_NCLBUTTONDOWN,HTCAPTION,MAKELPARAM(p.x,p.y));}
 static void message(const Str&m){
   auto is=[&](const wchar_t*k){return m.compare(0,wcslen(k),k)==0;};Str arg=m.find(':')==m.npos?L"":m.substr(m.find(':')+1);
-  if(m==L"ready"){ready=true;if(LONG on=ttw_get(findPremiere()))bits=on;   // already on: show what is really on
+  if(m==L"ready"){ready=true;if(LONG on=someOn())bits=on;   // already on: show what is really on
     Str l=getIni(L"language",L"");for(wchar_t c:l)if(c<'a'||c>'z'){l.clear();break;}
-    post(L"{\"t\":\"init\",\"bits\":"+std::to_wstring(bits)+L",\"auto\":"+(autoUpdate?L"1":L"0")+L",\"updated\":"+(updated?ttw_loaded(findPremiere())?L"2":L"1":L"0")+L",\"version\":\"" VERSION L"\",\"lang\":\""+l+L"\"}");state(0,true);}
+    Str look=getIni(L"theme",L"");if(look!=L"dark"&&look!=L"light")look.clear();
+    post(L"{\"t\":\"init\",\"theme\":\""+look+L"\",\"bits\":"+std::to_wstring(bits)+L",\"auto\":"+(autoUpdate?L"1":L"0")+L",\"updated\":"+(updated?anyLoaded()?L"2":L"1":L"0")+L",\"version\":\"" VERSION L"\",\"lang\":\""+l+L"\"}");state(0,true);}
   else if(m==L"shown"){ShowWindow(win,SW_SHOW);SetForegroundWindow(win);if(ctl)ctl->MoveFocus(0);if(!updating){cleanUp();if(!updated)check();}}   // in this order: the clean-up must never meet a download
   else if(m==L"drag")drag();
   else if(m==L"min")ShowWindow(win,SW_MINIMIZE);
   else if(m==L"close")PostMessageW(win,WM_CLOSE,0,0);
   else if(m==L"github")ShellExecuteW(win,0,PAGE,0,0,SW_SHOW);
   else if(m==L"releases")ShellExecuteW(win,0,PAGE L"/releases/latest",0,0,SW_SHOW);
-  else if(m==L"off"){paused=0;ttw_change(findPremiere(),0);state(0,true);}
-  else if(m==L"on"){if(busy)return;paused=0;DWORD pid=findPremiere();if(!pid||!bits){state(0,true);return;}busy=true;if(!start(engineJob,new Job{pid,bits},&engineRun)){busy=false;state("fail",true);}}
-  else if(is(L"set:")){LONG was=bits;bits=_wtoi(arg.c_str())&TTW_ALL;DWORD pid=findPremiere();LONG on=busy?0:ttw_get(pid);if(on)bits=(on^was^bits)&TTW_ALL;   // only the one that was switched: another program may have changed the others
-    writeBits(bits);if(!busy&&(on||pid&&paused==pid&&bits)){paused=bits?0:pid;ttw_change(pid,bits);}
-    post(L"{\"t\":\"state\",\"open\":"+Str(pid?L"1":L"0")+L",\"on\":"+(ttw_get(pid)?L"1":L"0")+L",\"bits\":"+std::to_wstring(bits)+L"}");shownOn=ttw_get(pid);shownOpen=pid!=0;}   // paused: the last function was switched off while on, the next one brings the mod back
+  else if(m==L"off"){changeOn(0);paused.n=0;state(0,true);}
+  else if(m==L"on"){if(busy)return;paused.n=0;if(!premieres().n||!bits){state(0,true);return;}busy=true;if(!start(engineJob,new Job{bits},&engineRun)){busy=false;state("fail",true);}}
+  else if(is(L"set:")){LONG was=bits;bits=_wtoi(arg.c_str())&TTW_ALL;LONG on=busy?0:someOn();if(on)bits=(on^was^bits)&TTW_ALL;   // only the one that was switched: another program may have changed the others
+    writeBits(bits);if(!busy)changeOn(bits);shownOn=allOn();shownOpen=premieres().n>0;
+    post(L"{\"t\":\"state\",\"open\":"+std::to_wstring(shownOpen)+L",\"on\":"+(shownOn?L"1":L"0")+L",\"bits\":"+std::to_wstring(bits)+L"}");}
   else if(is(L"lang:")){if(arg.size()==2&&arg[0]>='a'&&arg[0]<='z'&&arg[1]>='a'&&arg[1]<='z')setIni(L"language",arg.c_str());}
+  else if(is(L"theme:")){if(arg==L"dark"||arg==L"light")setIni(L"theme",arg.c_str());}
   else if(is(L"auto:")){InterlockedExchange(&autoUpdate,arg==L"1");setIni(L"auto_update",autoUpdate?L"1":L"0");if(updating&&!autoUpdate)stopped=true;check();}
   else if(is(L"release:")){if(!autoUpdate||updating)return;Release r;
     if(!readRelease(arg,r)){up(L"offline");return;}if(!newer(r.version,VERSION)){up(L"ok");return;}
@@ -95,7 +104,7 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
   case WM_TIMER:if(w==1)state();else{KillTimer(h,2);if(!IsWindowVisible(h))ShowWindow(h,SW_SHOW);}return 0;
   case WM_POST:{Str*s=(Str*)l;post(*s);delete s;return 0;}
   case WM_RELEASE:{Str*s=(Str*)l;post(L"{\"t\":\"release\",\"data\":"+*s+L"}");delete s;return 0;}
-  case WM_ENGINE:{busy=false;DWORD p=findPremiere();LONG on=ttw_get(p);if(!*(const char*)l&&on&&on!=bits){if(!bits)paused=p;ttw_change(p,bits);}state((const char*)l,true);return 0;}   // a function may have been switched meanwhile
+  case WM_ENGINE:{busy=false;LONG on=someOn();if(!*(const char*)l&&on&&on!=bits)changeOn(bits);state((const char*)l,true);return 0;}   // a function may have been switched meanwhile
   case WM_FAILED:if(l==1){ready=false;if(web)web->NavigateToString(wide(page()).c_str());}else DestroyWindow(h);return 0;   // the page crashed: show it again. The whole browser did: close
   case WM_UPDATED:{Got g=(Got)w;updating=false;
     if(g==GOT){Str c=L"\"" EXE L"\" --updated";if(!IsIconic(h)){RECT r;GetWindowRect(h,&r);c+=L" "+std::to_wstring(r.left)+L" "+std::to_wstring(r.top);}std::vector<wchar_t>z(c.begin(),c.end());z.push_back(0);
@@ -110,12 +119,12 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
 static void drop(){DestroyWindow(win);MSG m;while(PeekMessageW(&m,0,0,0,PM_REMOVE)){}}   // also takes back the quit message, or the next box would close at once
 /* no WebView2 on this PC: turn on or off with settings.ini, like version 1.0 */
 static int plain(){
-  const wchar_t*no=missing?L"WebView2Loader.dll is missing, so the window cannot open. Extract the whole folder and keep the files together.\n\n":L"The window needs Microsoft Edge WebView2, which is not on this PC.\n\n";Str t;DWORD pid=findPremiere();
+  const wchar_t*no=missing?L"WebView2Loader.dll is missing, so the window cannot open. Extract the whole folder and keep the files together.\n\n":L"The window needs Microsoft Edge WebView2, which is not on this PC.\n\n";Str t;bool pid=premieres().n>0;
   if(!pid)t=Str(no)+L"Open Premiere Pro and your project, then run this program again to turn the mod on with the choices in settings.ini.";
-  else if(ttw_get(pid)){ttw_change(pid,0);t=L"Timeline Tweaks: OFF";}
+  else if(someOn()){changeOn(0);t=L"Timeline Tweaks: OFF";}
   else if(!bits)t=L"Every function is set to 0 in settings.ini, so there is nothing to turn on.";
-  else{Str e=wide(turnOn(pid,bits));t=e.empty()?Str(no)+L"Timeline Tweaks: ON, with the choices in settings.ini.\n\nRun this program again to turn it off.":
-    e==L"version"?L"This only works with Premiere Pro 2027 (version 27). Nothing was changed.":e==L"access"?L"No access to Premiere Pro. If it runs as administrator, run this program as administrator too.":
+  else{Str e=wide(turnOn(bits));t=e.empty()?Str(no)+L"Timeline Tweaks: ON, with the choices in settings.ini.\n\nRun this program again to turn it off.":
+    e==L"version"?L"This only works with Premiere Pro 2026 and 2027. Nothing was changed.":e==L"access"?L"No access to Premiere Pro. If it runs as administrator, run this program as administrator too.":
     e==L"missing"?DLL L" is missing. Extract the whole folder and keep the files together.":L"Could not turn on. Close Premiere Pro, open it again and try once more.";}
   MessageBoxW(0,t.c_str(),TITLE,MB_OK|MB_ICONINFORMATION|MB_TOPMOST);return 0;}
 
@@ -137,11 +146,11 @@ static bool writable(const Str&d){if(!isDir(d)&&!CreateDirectoryW(d.c_str(),0))r
 
 int WINAPI wWinMain(HINSTANCE in,HINSTANCE,LPWSTR cmd,int){
   GetModuleFileNameW(0,dir,560);*(wcsrchr(dir,L'\\')+1)=0;updated=wcsstr(cmd,L"--updated")!=0;int px=0,py=0;bool at=updated&&swscanf(cmd,L"--updated %d %d",&px,&py)==2;
-  HANDLE one=CreateMutexW(0,0,L"Local\\TimelineTweaksWindow");
+  HANDLE one=CreateMutexW(0,0,L"Local\\" CLASS);
   for(int i=0;one&&WaitForSingleObject(one,i?200:0)==WAIT_TIMEOUT;i++){HWND o=updated&&i<50?0:FindWindowW(CLASS,0);if(o){if(IsIconic(o))ShowWindow(o,SW_RESTORE);SetForegroundWindow(o);return 0;}if(i>500)return 0;}   // already open: show that one. Still finishing: wait for it
   recover();bits=readBits();autoUpdate=getIni(L"auto_update",L"1")!=L"0";
   CoInitializeEx(0,COINIT_APARTMENTTHREADED);wchar_t l[700];path(l,L"WebView2Loader.dll");HMODULE lib=LoadLibraryExW(l,0,LOAD_WITH_ALTERED_SEARCH_PATH);CreateEnvironment make=lib?(CreateEnvironment)GetProcAddress(lib,"CreateCoreWebView2EnvironmentWithOptions"):0;if(!make){missing=true;return plain();}
-  WNDCLASSEXW c={sizeof c};c.lpfnWndProc=proc;c.hInstance=in;c.lpszClassName=CLASS;c.hCursor=LoadCursorW(0,MAKEINTRESOURCEW(32512));c.hbrBackground=CreateSolidBrush(RGB(0xF5,0xF8,0xFC));c.hIcon=LoadIconW(in,MAKEINTRESOURCEW(1));RegisterClassExW(&c);
+  WNDCLASSEXW c={sizeof c};c.lpfnWndProc=proc;c.hInstance=in;c.lpszClassName=CLASS;c.hCursor=LoadCursorW(0,MAKEINTRESOURCEW(32512));c.hbrBackground=CreateSolidBrush(dark()?RGB(0x0B,0x0F,0x16):RGB(0xF5,0xF8,0xFC));c.hIcon=LoadIconW(in,MAKEINTRESOURCEW(1));RegisterClassExW(&c);
   int w,h;POINT z={px,py};if(!at)GetCursorPos(&z);HMONITOR mon=MonitorFromPoint(z,MONITOR_DEFAULTTONEAREST);
   win=CreateWindowExW(0,CLASS,TITLE,WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,z.x,z.y,100,100,0,0,in,0);if(!win)return plain();
   fit(mon,w,h);MONITORINFO mi={sizeof mi};GetMonitorInfoW(mon,&mi);if(at){px=max(mi.rcWork.left,min(px,mi.rcWork.right-w));py=max(mi.rcWork.top,min(py,mi.rcWork.bottom-h));}else{px=(mi.rcWork.left+mi.rcWork.right-w)/2;py=(mi.rcWork.top+mi.rcWork.bottom-h)/2;}
@@ -152,4 +161,4 @@ int WINAPI wWinMain(HINSTANCE in,HINSTANCE,LPWSTR cmd,int){
   SetTimer(win,1,1000,0);SetTimer(win,2,6000,0);bool bad=false;MSG m;
   while(GetMessageW(&m,0,0,0)>0){if(m.message==WM_PLAIN){bad=true;break;}TranslateMessage(&m);DispatchMessageW(&m);}
   if(bad){drop();return plain();}
-  for(HANDLE t:{engineRun,updateRun})if(t)WaitForSingleObject(t,90000);if(busy){DWORD p=findPremiere();LONG on=ttw_get(p);if(on&&on!=bits)ttw_change(p,bits);}if(installed)keep();return 0;}   // closed while installing: the new version is there the next time
+  for(HANDLE t:{engineRun,updateRun})if(t)WaitForSingleObject(t,90000);if(busy){LONG on=someOn();if(on&&on!=bits)changeOn(bits);}if(installed)keep();return 0;}   // closed while installing: the new version is there the next time

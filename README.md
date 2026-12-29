@@ -92,7 +92,7 @@ Drag on the upper half of the ruler. Off until you switch it on.
 2. Open Premiere Pro and a **copy** of a project.
 3. Open `Timeline Tweaks.exe`, choose the functions and click **Turn on**.
 
-**Turn it on every time you open Premiere Pro.** It switches off by itself when Premiere Pro closes. You can close the window after turning it on, and open it again at any time to change something: it takes effect right away.
+**Turn it on every time you open Premiere Pro.** It switches off by itself when Premiere Pro closes. You can close the window after turning it on, and open it again at any time to change something: it takes effect right away. The button with the sun or the moon switches between the light and the dark theme.
 
 The files are not signed, so Windows or your antivirus may warn about them. If you would rather not trust a download, [build it yourself](#build-it-from-the-source).
 

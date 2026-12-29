@@ -27,7 +27,7 @@
 /* what ttw_set returns */
 #define TTW_OK           0
 #define TTW_NO_ACCESS    1   /* Premiere Pro is closed, or runs as administrator and this program does not */
-#define TTW_BAD_VERSION  2   /* not Premiere Pro 2027 (27.x) */
+#define TTW_BAD_VERSION  2   /* not Premiere Pro 2026 or 2027 (26.x, 27.x) */
 #define TTW_NO_DLL       3   /* there is no file at that path. It has to be a full path */
 #define TTW_FAILED       4   /* the DLL did not start. Premiere Pro has to be opened again */
 /* The DLL shares a block of memory called Local\TimelineMods1_<process id>. These are the only fields other programs should use (32-bit numbers) */
@@ -53,11 +53,13 @@ static __inline int ttw_get(DWORD pid){int f=0;void*b=pid?ttw__open(pid,0):0;if(
 /* change what is on, only if the DLL is already there. 1 = done */
 static __inline int ttw_change(DWORD pid,int f){HANDLE m;DWORD w;void*b;m=CreateMutexW(0,0,TTW_TURN);w=m?WaitForSingleObject(m,300):WAIT_FAILED;b=pid?ttw__open(pid,0):0;if(b){ttw__write(b,f);UnmapViewOfFile(b);}
   if(w==WAIT_OBJECT_0||w==WAIT_ABANDONED)ReleaseMutex(m);if(m)CloseHandle(m);return b!=0;}
+/* the versions of Premiere Pro the DLL was tested with */
+static __inline int ttw_supported(int major){return major==26||major==27;}
 /* the version of a file or 0; high word: major */
 static __inline DWORD ttw__version(const wchar_t*p){DWORD z,n=GetFileVersionInfoSizeW(p,&z),v=0;UINT l;VS_FIXEDFILEINFO*f=0;void*b=n?HeapAlloc(GetProcessHeap(),0,n):0;if(b){if(GetFileVersionInfoW(p,0,n,b)&&VerQueryValueW(b,L"\\",(void**)&f,&l))v=f->dwFileVersionMS;HeapFree(GetProcessHeap(),0,b);}return v;}
 static __inline int ttw__load(DWORD pid,const wchar_t*dll,int f){wchar_t x[600];DWORD k=600;SIZE_T s=(wcslen(dll)+1)*2;void*m,*b;HANDLE t,p=OpenProcess(PROCESS_CREATE_THREAD|PROCESS_QUERY_INFORMATION|PROCESS_VM_OPERATION|PROCESS_VM_WRITE|PROCESS_VM_READ,0,pid);int e=TTW_FAILED;
   if(!p)return TTW_NO_ACCESS;
-  if(!QueryFullProcessImageNameW(p,0,x,&k))e=TTW_NO_ACCESS;else if(HIWORD(ttw__version(x))!=27)e=TTW_BAD_VERSION;else if(GetFileAttributesW(dll)==INVALID_FILE_ATTRIBUTES)e=TTW_NO_DLL;
+  if(!QueryFullProcessImageNameW(p,0,x,&k))e=TTW_NO_ACCESS;else if(!ttw_supported(HIWORD(ttw__version(x))))e=TTW_BAD_VERSION;else if(GetFileAttributesW(dll)==INVALID_FILE_ATTRIBUTES)e=TTW_NO_DLL;
   else if((m=VirtualAllocEx(p,0,s,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE))!=0&&WriteProcessMemory(p,m,dll,s,0)){
     t=CreateRemoteThread(p,0,0,(LPTHREAD_START_ROUTINE)GetProcAddress(GetModuleHandleW(L"kernel32"),"LoadLibraryW"),m,0,0);if(t){if(WaitForSingleObject(t,15000)==WAIT_OBJECT_0)VirtualFreeEx(p,m,0,MEM_RELEASE);CloseHandle(t);}
     if((b=ttw__open(pid,50))!=0){ttw__write(b,f);UnmapViewOfFile(b);e=TTW_OK;}}
