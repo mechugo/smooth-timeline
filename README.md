@@ -1,14 +1,14 @@
 ![Timeline Tweaks: smooth timeline, zoom with the wheel, one program](assets/banner.png)
 
 <p align="center">
-  <img src="assets/launcher.gif" width="100%" alt="The Timeline Tweaks window in use: each function has a switch and a before and after picture. Then a click on Turn on">
+  <img src="assets/launcher.gif" width="100%" alt="The Timeline Tweaks window in use: each function has a switch and a before and after picture. Then a click on Start mods">
 </p>
 
 <h1 align="center">Timeline Tweaks</h1>
 
 <p align="center">
   <b>Small mods for Adobe Premiere Pro 2026 and 2027 on Windows, in one program.</b><br>
-  Open it, choose what you want, click <b>Turn on</b>. Free, open source and unofficial.
+  Open it, choose what you want, click <b>Start mods</b>. Free, open source and unofficial.
 </p>
 
 <h3 align="center"><a href="https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.0/Timeline-Tweaks-v2.0.0.zip">Download Timeline Tweaks</a></h3>
@@ -90,9 +90,11 @@ Drag on the upper half of the ruler. Off until you switch it on.
 
 1. Download [`Timeline-Tweaks-v2.0.0.zip`](https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.0/Timeline-Tweaks-v2.0.0.zip) and extract the **whole** folder. Keep the files together.
 2. Open Premiere Pro and a **copy** of a project.
-3. Open `Timeline Tweaks.exe`, choose the functions and click **Turn on**.
+3. Open `Timeline Tweaks.exe`, choose the functions and click **Start mods**.
 
-**It switches off when Premiere Pro closes.** Turn it on again the next time, or switch on **Turn on by itself** in the window and forget about it. You can close the window after turning it on, and open it again at any time to change something: it takes effect right away. The button with the sun or the moon switches between the light and the dark theme.
+**The mods stop when Premiere Pro closes.** Start them again the next time, or open the settings (the gear) and switch on **Start with Premiere Pro**. You can close the window after starting them, and open it again at any time to change something: it takes effect right away.
+
+The settings also have **Open with Windows** and **Update automatically**. The button with the sun or the moon switches between the light and the dark theme.
 
 The files are not signed, so Windows or your antivirus may warn about them. If you would rather not trust a download, [build it yourself](#build-it-from-the-source).
 
@@ -131,16 +133,16 @@ The files are not signed, so Windows or your antivirus may warn about them. If y
 ## Requirements
 
 - Windows 10 or 11, 64-bit
-- Adobe Premiere Pro 2026 or 2027 (version 26 or 27), your own licensed copy. Other versions are refused. If both are open, **Turn on** works in both.
+- Adobe Premiere Pro 2026 or 2027 (version 26 or 27), your own licensed copy. Other versions are refused. If both are open, **Start mods** works in both.
 - Microsoft Edge WebView2 for the window. Windows 11 has it, and most Windows 10 PCs do too. Without it, the program turns on and off with a message instead, using `settings.ini`.
 
 There is no Mac or Linux version: the mod is built on parts of Windows.
 
 ## Updates
 
-When the window opens, it asks GitHub whether there is a newer version. If there is, it downloads it, compares its SHA-256 with the one GitHub gives, installs it and opens again. Your choices stay.
+When the window opens, and once an hour while it is open, it asks GitHub whether there is a newer version. A notice on the first page tells you when there is one. An update is downloaded, its SHA-256 is compared with the one GitHub gives, and the program opens again in the new version. Your choices stay.
 
-You can switch this off with **Update automatically** in the window. Timeline Tweaks itself then makes no connection. The window is drawn by Microsoft Edge WebView2, a part of Windows made by Microsoft, which may contact Microsoft on its own.
+With **Update automatically** on, this happens by itself when the window opens. With it off, nothing is installed until you click **Update** in the notice. The question to GitHub is the only connection that Timeline Tweaks itself makes, besides the download. The window is drawn by Microsoft Edge WebView2, a part of Windows made by Microsoft, which may contact Microsoft on its own.
 
 ## For developers
 
@@ -177,7 +179,7 @@ build.bat
 
 The program is now in the `dist` folder. Start with step 2 of [Install](#install).
 
-**Switch off Update automatically in the window.** Otherwise the next release will replace the program you built.
+**Switch off Update automatically in the settings.** Otherwise the next release will replace the program you built.
 
 ### Install with an AI assistant
 
@@ -188,21 +190,21 @@ Help me install https://github.com/mechugo/timeline-tweaks on this Windows PC.
 Read README.md and AGENTS.md first. Before running anything, tell me in plain words
 what the program does and its risks, and check that I have Premiere Pro 2026 or 2027 and the
 Visual Studio 2022 C++ tools. Ask me before installing anything or changing any
-security setting. Then build it with build.bat and show me how to turn it on and off.
+security setting. Then build it with build.bat and show me how to start and stop it.
 ```
 
 [AGENTS.md](AGENTS.md) holds the steps and limits for the assistant.
 
 ## Uninstall
 
-Switch off **Turn on by itself** if you used it, close Premiere Pro and delete the folder. The program changes no Premiere Pro file. It keeps everything in its own folder; only if that folder cannot be written to, the window keeps its data in `%TEMP%\TimelineTweaks`.
+Switch off **Start with Premiere Pro** and **Open with Windows** if you used them, close Premiere Pro and delete the folder. The program changes no Premiere Pro file. It keeps everything in its own folder; only if that folder cannot be written to, the window keeps its data in `%TEMP%\TimelineTweaks`.
 
 ## How it works
 
 `Timeline Tweaks.exe` finds the running Premiere Pro and loads `timeline_tweaks.dll` into it with `CreateRemoteThread` and `LoadLibraryW`. The DLL redirects a few Windows functions (such as `DispatchMessage` and `InvalidateRect`) **in memory**, in Premiere's import table. That is how it knows when the timeline was drawn, and how it turns your gestures into ones Premiere already understands. A DirectComposition layer over the timeline shows the smooth motion.
 
 - No Adobe file is changed, and none is included here. The program only reads the version number of Premiere Pro.
-- **Turn on by itself** is off until you switch it on. It then starts a small helper with Windows, without a window, that waits for Premiere Pro to open. It is one entry named `Timeline Tweaks` in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, and switching it off removes it.
+- **Start with Premiere Pro** and **Open with Windows** are off until you switch them on. The first one starts a small helper with Windows, without a window, that waits for Premiere Pro to open. The second one opens this window, minimized. They are the entries `Timeline Tweaks` and `Timeline Tweaks launcher` in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, and switching them off removes them.
 - No telemetry and no administrator rights. The only connection the program makes is the [update check](#updates).
 - It does not touch licensing, activation or any protection in Premiere Pro.
 
@@ -220,7 +222,7 @@ Switch off **Turn on by itself** if you used it, close Premiere Pro and delete t
 | Folder | Contents |
 |---|---|
 | `src` | The DLL: hooks and redraws (`main.cpp`), smooth motion (`smooth.cpp`, `vert.inl`, `head.inl`), gestures (`nav.inl`, `panels.inl`, `cursor.inl`) |
-| `app` | The program: window (`window.cpp`, `ui`), choices (`engine.h`), updates (`update.h`), turning on by itself (`wait.h`) |
+| `app` | The program: window (`window.cpp`, `corners.h`, `ui`), choices (`engine.h`), updates (`update.h`), starting with Premiere Pro or Windows (`wait.h`) |
 | `sdk` | The files for developers. The program itself uses the same header |
 
 ## License and trademarks

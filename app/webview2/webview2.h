@@ -16,6 +16,8 @@ struct __declspec(uuid("76eceacb-0462-4d94-ac83-423a6793775e")) IWebView:IUnknow
 struct __declspec(uuid("4d00c0d1-9434-4eb6-8078-8697a560334f")) IWebController:IUnknown{
   SKIP(1)M(PutVisible,BOOL)SKIP(3)M(PutBounds,RECT)SKIP(5)M(PutZoom,double)SKIP(7)SKIP(8)M(PutBoundsAndZoom,RECT,double)M(MoveFocus,int)
   SKIP(11)SKIP(12)SKIP(13)SKIP(14)SKIP(15)SKIP(16)SKIP(17)SKIP(18)SKIP(19)SKIP(20)M(ParentMoved)M(Close)M(GetWebView,IWebView**)};
+struct WebColor{BYTE a,r,g,b;};
+struct __declspec(uuid("c979903e-d4ca-4228-92eb-47ee3fa96eab")) IWebController2:IWebController{M(Background,WebColor*)M(PutBackground,WebColor)};
 struct __declspec(uuid("b96d755e-0319-4e92-a296-23436f46a1fc")) IWebEnvironment:IUnknown{M(CreateController,HWND,IUnknown*)};
 struct __declspec(uuid("4e8a3389-c9d8-4bd2-b6b5-124fee6cc14d")) IEnvironmentDone:IUnknown{M(Invoke,HRESULT,IWebEnvironment*)};
 struct __declspec(uuid("6c4819f3-c9b7-4260-8127-c9f5bde7f68c")) IControllerDone:IUnknown{M(Invoke,HRESULT,IWebController*)};
