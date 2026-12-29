@@ -1,4 +1,4 @@
-// Mouse Scroll Zoom: translates the user's gestures into gestures the host already understands.
+// Mouse gestures: translates the user's gestures into gestures the host already understands.
 // S->nav bits: 1 wheel, 2 click moves the playhead, 4 middle-button pan, 8 split ruler, 16 monitors, 32 Effect Controls
 enum{NAV_WHEEL=1,NAV_CLICK=2,NAV_PAN=4,NAV_RULER=8,NAV_MON=16,NAV_EC=32};
 enum{ALT=1,SHF=2,LBT=4,CTL=8};

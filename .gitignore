@@ -7,3 +7,4 @@ obj/
 *.exp
 *.pdb
 .vs/
+!app/webview2/WebView2Loader.dll

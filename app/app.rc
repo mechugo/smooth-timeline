@@ -1,0 +1,37 @@
+#include <windows.h>
+#include "version.h"
+1 ICON "app.ico"
+1 RT_MANIFEST "app.manifest"
+index.html RCDATA "ui/index.html"
+text.js RCDATA "ui/text.js"
+scenes.js RCDATA "ui/scenes.js"
+Inter-400.woff2 RCDATA "ui/Inter-400.woff2"
+Inter-700.woff2 RCDATA "ui/Inter-700.woff2"
+im0.jpg RCDATA "ui/im0.jpg"
+im1.jpg RCDATA "ui/im1.jpg"
+im2.jpg RCDATA "ui/im2.jpg"
+im3.jpg RCDATA "ui/im3.jpg"
+im4.jpg RCDATA "ui/im4.jpg"
+im5.jpg RCDATA "ui/im5.jpg"
+1 VERSIONINFO
+FILEVERSION TTW_V1,TTW_V2,TTW_V3,0
+PRODUCTVERSION TTW_V1,TTW_V2,TTW_V3,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", L"Timeline Tweaks"
+      VALUE "FileVersion", VERSION
+      VALUE "ProductName", L"Timeline Tweaks"
+      VALUE "ProductVersion", VERSION
+      VALUE "LegalCopyright", L"MIT License. Unofficial, not made by Adobe."
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 0x04B0
+  END
+END

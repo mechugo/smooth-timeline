@@ -1,8 +1,18 @@
 # Security
 
-This project loads a DLL into a running Adobe Premiere Pro process, only when you start `Smooth Timeline.exe` yourself. It has no network access, no telemetry and no automatic start, and it does not ask for administrator rights. The loader only opens a process named `Adobe Premiere Pro.exe`, version 27.
+This project loads a DLL into a running Adobe Premiere Pro process, only when you click **Turn on** in `Timeline Tweaks.exe` yourself. It has no telemetry and no automatic start, and it does not ask for administrator rights. The program only opens a process named `Adobe Premiere Pro.exe`, version 27.
 
-The only official download is the zip in this repository's [Releases](https://github.com/mechugo/smooth-timeline/releases), with its SHA-256 in the release notes. A copy from anywhere else does not come from here.
+## Connections and updates
+
+While **Update automatically** is on, which is the default, the program does this each time its window opens:
+
+1. It asks `api.github.com` for the latest release of this repository.
+2. If that is a newer version, it downloads its zip over HTTPS, only from this repository's releases, and compares its SHA-256 with the one GitHub gives.
+3. It checks the version inside, replaces its own three files and opens again. If a step fails, the old files are put back.
+
+The files are not signed. The SHA-256 protects against a damaged or swapped download, not against someone who controls the GitHub account, which is protected with a passkey and two-factor authentication. If you prefer to decide yourself, switch **Update automatically** off, or set `auto_update=0` in `settings.ini`: Timeline Tweaks itself then makes no connection. The window is drawn by Microsoft Edge WebView2, a part of Windows made by Microsoft. The program asks it to keep its background traffic off, but it may still contact Microsoft on its own.
+
+The only official downloads are the zips in this repository's [Releases](https://github.com/mechugo/timeline-tweaks/releases), with their SHA-256 in the release notes. A copy from anywhere else does not come from here.
 
 ## Reporting a problem
 

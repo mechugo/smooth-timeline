@@ -7,8 +7,8 @@
 #include <string.h>
 #include <initializer_list>
 static Shared* S; static Shared dummy;
-/* Automated tests build with /DMSZ_TEST and feed keys and pointer through shared memory. Normal builds only ever use the real mouse and keyboard. */
-#ifdef MSZ_TEST
+/* Automated tests build with /DTTW_TEST and feed keys and pointer through shared memory. Normal builds only ever use the real mouse and keyboard. */
+#ifdef TTW_TEST
 #define EMU (S->emu)
 #define EMU_ON (&S->emu)
 #define EMU_X (&S->emuX)

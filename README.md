@@ -1,118 +1,229 @@
-![Smooth Timeline: before 49 FPS, after 223 FPS while scrolling](assets/banner.png)
+![Timeline Tweaks: smooth timeline, zoom with the wheel, one program](assets/banner.png)
 
 <p align="center">
-  <img src="assets/before-after.gif" width="100%" alt="First Before, then After. Scrolling: 49 FPS, then 223 FPS. Zooming: 33 FPS, then 192 FPS">
+  <img src="assets/launcher.gif" width="100%" alt="The Timeline Tweaks window in use: each function has a switch and a before and after picture. Then a click on Turn on">
 </p>
 
-# Smooth Timeline
+<h1 align="center">Timeline Tweaks</h1>
 
-**An unofficial, open-source mod that makes the timeline of Adobe Premiere Pro 2027 move smoothly on Windows.** Your mouse and keyboard keep working exactly as before. Only the motion changes.
+<p align="center">
+  <b>Small mods for Adobe Premiere Pro 2027 on Windows, in one program.</b><br>
+  Open it, choose what you want, click <b>Turn on</b>. Free, open source and unofficial.
+</p>
 
-> [!TIP]
-> **From the same creator: [Mouse Scroll Zoom](https://github.com/mechugo/mouse-scroll-zoom).** Zoom the timeline with just the scroll wheel, no Alt key. The two mods work together.
+<h3 align="center"><a href="https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.0/Timeline-Tweaks-v2.0.0.zip">Download Timeline Tweaks</a></h3>
+
+> [!IMPORTANT]
+> **Smooth Timeline and Mouse Scroll Zoom are now Timeline Tweaks.** The two mods became one program with a new name. Everything is in it, and you choose what is on.
+
+## See what it does
+
+### Smooth timeline
+
+Scrolling, zooming and dragging the playhead glide. [About the numbers](#good-to-know-about-the-functions)
+
+<p align="center">
+  <img src="assets/smooth.gif" width="100%" alt="First Before, then After. Scrolling: 49 FPS, then 223 FPS. Zooming: 33 FPS, then 192 FPS">
+</p>
+
+### Scroll to zoom
+
+Just scroll. No Alt key.
+
+<p align="center">
+  <img src="assets/zoom.gif" width="100%" alt="Before: scrolling the wheel does not zoom. After: it zooms at the pointer, and back out to the whole timeline">
+</p>
+
+### Click to move the playhead
+
+Click a clip or an empty spot, and the playhead jumps there.
+
+<p align="center">
+  <img src="assets/click.gif" width="100%" alt="Before: clicking a clip leaves the playhead where it was. After: the playhead follows">
+</p>
+
+### Drag with the middle button
+
+Hold it and move the timeline with your hand.
+
+<p align="center">
+  <img src="assets/pan.gif" width="100%" alt="Before: dragging with the middle button does nothing. After: it moves the timeline">
+</p>
+
+### Frame by frame on the monitors
+
+Shift + scroll on the picture.
+
+<p align="center">
+  <img src="assets/monitors.gif" width="100%" alt="Before: Shift and scroll over the picture stays on the same frame. After: it goes frame by frame">
+</p>
+
+### Frame by frame on keyframes
+
+Shift + scroll in Effect Controls.
+
+<p align="center">
+  <img src="assets/keyframes.gif" width="100%" alt="Before: Shift and scroll over the keyframes stays on the same frame. After: it goes frame by frame">
+</p>
+
+### Mark In and Out on the ruler
+
+Drag on the upper half of the ruler. Off until you switch it on.
+
+<p align="center">
+  <img src="assets/inout.gif" width="100%" alt="Before: dragging on the ruler marks nothing. After: it marks In and Out">
+</p>
+
+## Which file do I download?
+
+| You want to... | Download |
+|---|---|
+| **Use it in Premiere Pro** | **[`Timeline-Tweaks-v2.0.0.zip`](https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.0/Timeline-Tweaks-v2.0.0.zip)**. It is the only file you need. |
+| Add a function to a program you are making | [`Timeline-Tweaks-for-developers-v2.0.0.zip`](https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.0/Timeline-Tweaks-for-developers-v2.0.0.zip). See [For developers](#for-developers). |
 
 > [!WARNING]
 > **Experimental. Work on a copy of your project.**
-> This mod loads a DLL into Premiere Pro while it runs. Version 1.0.0 was tested on one PC only: each mod alone, both together, turning them on and off, and hundreds of random gestures. Cutting, undo, long sessions and other PCs have not been tested yet.
+> This program loads a DLL into Premiere Pro while it runs. The code inside Premiere Pro is the same as in the two 1.0.0 mods, which were tested on one PC only: each alone, both together, turning them on and off, and hundreds of random gestures. Cutting, undo, long sessions and other PCs have not been tested yet.
 > It is not made, supported or endorsed by Adobe, and changing how Premiere Pro behaves may go against [Adobe's terms](https://www.adobe.com/legal/terms.html). Using it is your own decision and risk.
 
-## What it does
+## Install
 
-Premiere Pro moves its timeline in jumps: one per wheel click. With this mod the timeline glides at the refresh rate of the monitor it is on (60, 144, 240 Hz...).
+1. Download [`Timeline-Tweaks-v2.0.0.zip`](https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.0/Timeline-Tweaks-v2.0.0.zip) and extract the **whole** folder. Keep the files together.
+2. Open Premiere Pro and a **copy** of a project.
+3. Open `Timeline Tweaks.exe`, choose the functions and click **Turn on**.
 
-- Scrolling and zooming with the wheel
-- Dragging the horizontal and vertical scrollbars
-- Dragging the playhead, also when it scrolls at the edge
+**Turn it on every time you open Premiere Pro.** It switches off by itself when Premiere Pro closes. You can close the window after turning it on, and open it again at any time to change something: it takes effect right away.
 
-Premiere still redraws at its own pace. The mod slides the pictures it has already drawn.
+The files are not signed, so Windows or your antivirus may warn about them. If you would rather not trust a download, [build it yourself](#build-it-from-the-source).
 
-The numbers above are how often the timeline changed on screen, measured on one PC with a 240 Hz monitor. Yours will differ. The moving pictures are illustrations.
+**Coming from Smooth Timeline or Mouse Scroll Zoom 1.0.0?** Close Premiere Pro, delete the old folders and use this one instead.
 
-**What it does not change:** playback and the picture in the program monitor keep Premiere's own speed.
+## Good to know about the functions
+
+- **The FPS numbers** are how often the timeline changed on screen, measured on one PC with a 240 Hz monitor. Yours will differ. The moving pictures on this page are illustrations.
+- **Playback does not change.** The smooth timeline is about moving around: scrolling, zooming, the scrollbars and the playhead. Playback and the picture in the program monitor keep Premiere's own speed.
+- **Click to move the playhead** works with the Selection tool (V), without Shift, Ctrl or Alt.
+- **Mark In and Out on the ruler** changes what the ruler does, so it is off at first. It only works with Premiere Pro in English.
+
+<details>
+<summary><b>Every mouse gesture</b></summary>
+
+| Function | Where | Gesture | Result |
+|---|---|---|---|
+| Scroll to zoom | Tracks | Wheel, or Alt + wheel | Zoom at the pointer |
+| | Tracks | Shift + wheel | Scroll the video or audio tracks up and down |
+| | Tracks | Ctrl + wheel, tilt wheel | Scroll sideways |
+| | Tracks | Ctrl + Shift + wheel | Height of all tracks in that half |
+| | Track names | Wheel | Scroll the tracks |
+| | Track names | Alt + wheel | Height of that track only |
+| Click to move the playhead | Tracks | Click | Moves the playhead and selects the clip |
+| Drag with the middle button | Tracks | Middle button | Drags the timeline in any direction |
+| Frame by frame on the monitors | Picture | Shift + wheel | Frame by frame |
+| | Picture | Ctrl + wheel | Move the zoomed picture sideways |
+| Frame by frame on keyframes | Effect Controls | Shift + wheel | Frame by frame |
+| Mark In and Out on the ruler | Ruler, upper half | Drag | Marks In and Out |
+| | Ruler, upper half | Double click | Clears In and Out |
+| | Ruler, near In or Out | Drag | Adjusts only that point |
+| | Ruler, lower half | Drag | Moves the playhead |
+
+</details>
 
 ## Requirements
 
 - Windows 10 or 11, 64-bit
 - Adobe Premiere Pro 2027 (version 27), your own licensed copy. Other versions are refused.
-- To build it: Visual Studio 2022, or the free [Build Tools for Visual Studio 2022](https://visualstudio.microsoft.com/downloads/), with **Desktop development with C++**
+- Microsoft Edge WebView2 for the window. Windows 11 has it, and most Windows 10 PCs do too. Without it, the program turns on and off with a message instead, using `settings.ini`.
 
-## Install
+There is no Mac or Linux version: the mod is built on parts of Windows.
 
-1. Download `Smooth-Timeline-v1.0.0.zip` from the [latest release](https://github.com/mechugo/smooth-timeline/releases/latest) and extract the **whole** folder. Keep the files together.
-2. Open Premiere Pro and a **copy** of a project.
-3. Run `Smooth Timeline.exe`. Run it again to turn the mod off.
+## Updates
 
-The mod stays on until you close Premiere Pro. Repeat steps 2 and 3 the next time you open it.
+When the window opens, it asks GitHub whether there is a newer version. If there is, it downloads it, compares its SHA-256 with the one GitHub gives, installs it and opens again. Your choices stay.
 
-The files are not signed, so Windows or your antivirus may warn about them. If you would rather not trust a download, build it yourself.
+You can switch this off with **Update automatically** in the window. Timeline Tweaks itself then makes no connection. The window is drawn by Microsoft Edge WebView2, a part of Windows made by Microsoft, which may contact Microsoft on its own.
 
-### Build it from the source
+## For developers
 
-This way you can see exactly what runs.
+Want the smooth timeline, or any single function, in your own program? **Go ahead.** The license is MIT: use it, change it and ship it, also in paid programs. The only condition is to keep the copyright notice from [LICENSE](LICENSE).
+
+`Timeline-Tweaks-for-developers-v2.0.0.zip` has:
+
+- `timeline_tweaks.dll`, which does the work inside Premiere Pro
+- `timeline_tweaks.h` for C and C++, and `timeline_tweaks.py` for Python
+- a small example, and a guide that also covers other languages
+- `LICENSE.txt`, the text to ship with your program
+
+One line turns on what you want. Your program has to be 64-bit:
+
+```cpp
+ttw_set(pid, L"C:\\full\\path\\timeline_tweaks.dll", TTW_SMOOTH);                       // only the smooth timeline
+ttw_set(pid, L"C:\\full\\path\\timeline_tweaks.dll", TTW_WHEEL_ZOOM | TTW_MIDDLE_PAN);  // only these two gestures
+ttw_set(pid, L"C:\\full\\path\\timeline_tweaks.dll", ttw_get(pid) | TTW_SMOOTH);           // add one, and keep what the user already has on
+```
+
+**Why one DLL and not one per function?** They all need the same hooks inside Premiere Pro, and several DLLs doing that at once would get in each other's way. With one DLL, a function that is off does nothing, and your program and Timeline Tweaks can run at the same time.
+
+The full guide is in [sdk/README.md](sdk/README.md).
+
+## Build it from the source
+
+This way you can see exactly what runs. You need Visual Studio 2022, or the free [Build Tools for Visual Studio 2022](https://visualstudio.microsoft.com/downloads/), with **Desktop development with C++**.
 
 ```bat
-git clone https://github.com/mechugo/smooth-timeline.git
-cd smooth-timeline
+git clone https://github.com/mechugo/timeline-tweaks.git
+cd timeline-tweaks
 build.bat
 ```
 
-The program is now in the `dist` folder. Use it as in steps 2 and 3 above.
+The program is now in the `dist` folder. Start with step 2 of [Install](#install).
+
+**Switch off Update automatically in the window.** Otherwise the next release will replace the program you built.
 
 ### Install with an AI assistant
 
 If you use a coding assistant that can run commands on your PC, paste this:
 
 ```text
-Help me install https://github.com/mechugo/smooth-timeline on this Windows PC.
+Help me install https://github.com/mechugo/timeline-tweaks on this Windows PC.
 Read README.md and AGENTS.md first. Before running anything, tell me in plain words
-what the mod does and its risks, and check that I have Premiere Pro 2027 and the
+what the program does and its risks, and check that I have Premiere Pro 2027 and the
 Visual Studio 2022 C++ tools. Ask me before installing anything or changing any
 security setting. Then build it with build.bat and show me how to turn it on and off.
 ```
 
 [AGENTS.md](AGENTS.md) holds the steps and limits for the assistant.
 
-## Using both mods
-
-**Smooth Timeline** and **[Mouse Scroll Zoom](https://github.com/mechugo/mouse-scroll-zoom)** are separate. Install only the one you want, or both.
-
-With both, start each program once, in any order. The second one finds the first already running in Premiere Pro and only adds its own part. Turning one off leaves the other on. If you update one, update the other too.
-
 ## Uninstall
 
-Close Premiere Pro and delete the folder. The mod installs nothing, changes no Premiere Pro file, does not start with Windows and writes nothing outside its own folder.
+Close Premiere Pro and delete the folder. The program changes no Premiere Pro file and does not start with Windows. It keeps everything in its own folder; only if that folder cannot be written to, the window keeps its data in `%TEMP%\TimelineTweaks`.
 
 ## How it works
 
-`Smooth Timeline.exe` finds the running Premiere Pro and loads `smooth_timeline.dll` into it with `CreateRemoteThread` and `LoadLibraryW`. The DLL redirects a few Windows functions (such as `DispatchMessage` and `InvalidateRect`) **in memory**, in Premiere's import table, to know when the timeline was drawn. A DirectComposition layer over the timeline shows the smooth motion.
+`Timeline Tweaks.exe` finds the running Premiere Pro and loads `timeline_tweaks.dll` into it with `CreateRemoteThread` and `LoadLibraryW`. The DLL redirects a few Windows functions (such as `DispatchMessage` and `InvalidateRect`) **in memory**, in Premiere's import table. That is how it knows when the timeline was drawn, and how it turns your gestures into ones Premiere already understands. A DirectComposition layer over the timeline shows the smooth motion.
 
-- No Adobe file is changed, and none is included here. The loader only reads the version number of Premiere Pro.
-- No network access, no telemetry, no administrator rights.
+- No Adobe file is changed, and none is included here. The program only reads the version number of Premiere Pro.
+- No telemetry and no administrator rights. The only connection the program makes is the [update check](#updates).
 - It does not touch licensing, activation or any protection in Premiere Pro.
 
-**Antivirus.** Loading a DLL into another program is also something malware does, so an antivirus may warn about it. If yours does, read the source and decide for yourself. Do not turn your protection off for this mod.
+**Antivirus.** Loading a DLL into another program is also something malware does, so an antivirus may warn about it. If yours does, read the source and decide for yourself. Do not turn your protection off for this program.
 
 ## Known limits
 
 - Tested with 100% display scaling and the dark theme. With other settings, vertical scrolling and the scrollbars may move in Premiere's normal steps.
 - The playhead still snaps to edits when Snap is on.
 - The round handles of the vertical scrollbars (track height) move in Premiere's normal steps.
-
+- Without the smooth timeline, the timeline settles on Premiere's next scroll step after you let go of the middle button.
 
 ## Source
 
-Both mods share one engine, so the `src` folder is the same in both repositories. Each `build.bat` builds only its own program.
-
-| File | Contents |
+| Folder | Contents |
 |---|---|
-| `src/main.cpp` | Hooks, redraw merging, message handling |
-| `src/smooth.cpp`, `vert.inl`, `head.inl` | Smooth motion: sideways, up and down, playhead |
-| `src/nav.inl`, `panels.inl` | Gestures, and finding the parts of the timeline |
-| `src/cursor.inl` | The In/Out pointer |
-| `src/switch.cpp` | The program that turns a mod on and off |
+| `src` | The DLL: hooks and redraws (`main.cpp`), smooth motion (`smooth.cpp`, `vert.inl`, `head.inl`), gestures (`nav.inl`, `panels.inl`, `cursor.inl`) |
+| `app` | The program: window (`window.cpp`, `ui`), choices (`engine.h`), updates (`update.h`) |
+| `sdk` | The files for developers. The program itself uses the same header |
 
 ## License and trademarks
 
-[MIT](LICENSE). Bug reports are welcome in Issues; for security problems see [SECURITY.md](SECURITY.md).
+[MIT](LICENSE). The window uses the [Inter](app/ui/Inter-LICENSE.txt) font and Microsoft's [WebView2 loader](app/webview2/LICENSE.txt), each under its own license. Bug reports are welcome in Issues; for security problems see [SECURITY.md](SECURITY.md).
 
 Adobe and Premiere Pro are either registered trademarks or trademarks of Adobe in the United States and/or other countries. This project is independent and is not affiliated with, sponsored by or endorsed by Adobe.
