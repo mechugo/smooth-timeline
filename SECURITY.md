@@ -1,6 +1,6 @@
 # Security
 
-This project loads a DLL into a running Adobe Premiere Pro process, only when you click **Turn on** in `Timeline Tweaks.exe` yourself. It has no telemetry and no automatic start, and it does not ask for administrator rights. The program only opens a process named `Adobe Premiere Pro.exe`, version 26 or 27.
+This project loads a DLL into a running Adobe Premiere Pro process, only when you click **Turn on** in `Timeline Tweaks.exe`, or after you switched on **Turn on by itself**, which is off at first and starts a small helper with Windows (`app/wait.h`). It has no telemetry, and it does not ask for administrator rights. The program only opens a process named `Adobe Premiere Pro.exe`, version 26 or 27.
 
 ## Connections and updates
 

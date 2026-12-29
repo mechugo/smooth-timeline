@@ -92,7 +92,7 @@ Drag on the upper half of the ruler. Off until you switch it on.
 2. Open Premiere Pro and a **copy** of a project.
 3. Open `Timeline Tweaks.exe`, choose the functions and click **Turn on**.
 
-**Turn it on every time you open Premiere Pro.** It switches off by itself when Premiere Pro closes. You can close the window after turning it on, and open it again at any time to change something: it takes effect right away. The button with the sun or the moon switches between the light and the dark theme.
+**It switches off when Premiere Pro closes.** Turn it on again the next time, or switch on **Turn on by itself** in the window and forget about it. You can close the window after turning it on, and open it again at any time to change something: it takes effect right away. The button with the sun or the moon switches between the light and the dark theme.
 
 The files are not signed, so Windows or your antivirus may warn about them. If you would rather not trust a download, [build it yourself](#build-it-from-the-source).
 
@@ -195,13 +195,14 @@ security setting. Then build it with build.bat and show me how to turn it on and
 
 ## Uninstall
 
-Close Premiere Pro and delete the folder. The program changes no Premiere Pro file and does not start with Windows. It keeps everything in its own folder; only if that folder cannot be written to, the window keeps its data in `%TEMP%\TimelineTweaks`.
+Switch off **Turn on by itself** if you used it, close Premiere Pro and delete the folder. The program changes no Premiere Pro file. It keeps everything in its own folder; only if that folder cannot be written to, the window keeps its data in `%TEMP%\TimelineTweaks`.
 
 ## How it works
 
 `Timeline Tweaks.exe` finds the running Premiere Pro and loads `timeline_tweaks.dll` into it with `CreateRemoteThread` and `LoadLibraryW`. The DLL redirects a few Windows functions (such as `DispatchMessage` and `InvalidateRect`) **in memory**, in Premiere's import table. That is how it knows when the timeline was drawn, and how it turns your gestures into ones Premiere already understands. A DirectComposition layer over the timeline shows the smooth motion.
 
 - No Adobe file is changed, and none is included here. The program only reads the version number of Premiere Pro.
+- **Turn on by itself** is off until you switch it on. It then starts a small helper with Windows, without a window, that waits for Premiere Pro to open. It is one entry named `Timeline Tweaks` in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, and switching it off removes it.
 - No telemetry and no administrator rights. The only connection the program makes is the [update check](#updates).
 - It does not touch licensing, activation or any protection in Premiere Pro.
 
@@ -219,7 +220,7 @@ Close Premiere Pro and delete the folder. The program changes no Premiere Pro fi
 | Folder | Contents |
 |---|---|
 | `src` | The DLL: hooks and redraws (`main.cpp`), smooth motion (`smooth.cpp`, `vert.inl`, `head.inl`), gestures (`nav.inl`, `panels.inl`, `cursor.inl`) |
-| `app` | The program: window (`window.cpp`, `ui`), choices (`engine.h`), updates (`update.h`) |
+| `app` | The program: window (`window.cpp`, `ui`), choices (`engine.h`), updates (`update.h`), turning on by itself (`wait.h`) |
 | `sdk` | The files for developers. The program itself uses the same header |
 
 ## License and trademarks

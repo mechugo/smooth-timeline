@@ -16,7 +16,7 @@ You are helping a person install, change or build on **Timeline Tweaks**, an uno
 1. If the C++ tools are missing, **ask** before installing them. They take several GB.
 2. Run `build.bat`. It writes only to `dist` and `obj` inside this folder. Exit code 2 means the C++ tools were not found.
 3. Ask the person to open Premiere Pro with a **copy** of a project.
-4. Let the person open `dist\Timeline Tweaks.exe`, choose the functions and click **Turn on**. It has to be done again every time Premiere Pro opens.
+4. Let the person open `dist\Timeline Tweaks.exe`, choose the functions and click **Turn on**. It has to be done again every time Premiere Pro opens, unless the person switches on **Turn on by itself**.
 5. Explain that **Update automatically** replaces a program built from the source when a newer version is released, and that it can be switched off in the window.
 
 ## Using a function in another program
@@ -29,7 +29,7 @@ Read `sdk/README.md`. Use `sdk/timeline_tweaks.h` or `sdk/timeline_tweaks.py` as
 - Do not run anything as administrator.
 - Do not change files in the Premiere Pro folder.
 - Do not remove the version check to force the mod into another version.
-- Do not make it start with Windows unless the person asks for that.
+- Do not switch on **Turn on by itself** unless the person asks for that. It makes a helper start with Windows.
 - Prefer building from the source. If the person wants the ready-made files, take them only from https://github.com/mechugo/timeline-tweaks/releases and compare the SHA-256 with the release notes.
 
 ## Uninstall

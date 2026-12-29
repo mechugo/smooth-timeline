@@ -3,6 +3,7 @@
 #include "version.h"
 #include "engine.h"
 #include "update.h"
+#include "wait.h"
 #include "webview2/webview2.h"
 #include <dwmapi.h>
 #include <shellapi.h>
@@ -71,7 +72,7 @@ static void message(const Str&m){
   if(m==L"ready"){ready=true;if(LONG on=someOn())bits=on;   // already on: show what is really on
     Str l=getIni(L"language",L"");for(wchar_t c:l)if(c<'a'||c>'z'){l.clear();break;}
     Str look=getIni(L"theme",L"");if(look!=L"dark"&&look!=L"light")look.clear();
-    post(L"{\"t\":\"init\",\"theme\":\""+look+L"\",\"bits\":"+std::to_wstring(bits)+L",\"auto\":"+(autoUpdate?L"1":L"0")+L",\"updated\":"+(updated?anyLoaded()?L"2":L"1":L"0")+L",\"version\":\"" VERSION L"\",\"lang\":\""+l+L"\"}");state(0,true);}
+    post(L"{\"t\":\"init\",\"theme\":\""+look+L"\",\"bits\":"+std::to_wstring(bits)+L",\"auto\":"+(autoUpdate?L"1":L"0")+L",\"updated\":"+(updated?anyLoaded()?L"2":L"1":L"0")+L",\"self\":"+(runs()?L"1":L"0")+L",\"version\":\"" VERSION L"\",\"lang\":\""+l+L"\"}");state(0,true);}
   else if(m==L"shown"){ShowWindow(win,SW_SHOW);SetForegroundWindow(win);if(ctl)ctl->MoveFocus(0);if(!updating){cleanUp();if(!updated)check();}}   // in this order: the clean-up must never meet a download
   else if(m==L"drag")drag();
   else if(m==L"min")ShowWindow(win,SW_MINIMIZE);
@@ -84,6 +85,7 @@ static void message(const Str&m){
     writeBits(bits);if(!busy)changeOn(bits);shownOn=allOn();shownOpen=premieres().n>0;
     post(L"{\"t\":\"state\",\"open\":"+std::to_wstring(shownOpen)+L",\"on\":"+(shownOn?L"1":L"0")+L",\"bits\":"+std::to_wstring(bits)+L"}");}
   else if(is(L"lang:")){if(arg.size()==2&&arg[0]>='a'&&arg[0]<='z'&&arg[1]>='a'&&arg[1]<='z')setIni(L"language",arg.c_str());}
+  else if(is(L"self:")){setRuns(arg==L"1");post(L"{\"t\":\"self\",\"on\":"+Str(runs()?L"1":L"0")+L"}");}
   else if(is(L"theme:")){if(arg==L"dark"||arg==L"light")setIni(L"theme",arg.c_str());}
   else if(is(L"auto:")){InterlockedExchange(&autoUpdate,arg==L"1");setIni(L"auto_update",autoUpdate?L"1":L"0");if(updating&&!autoUpdate)stopped=true;check();}
   else if(is(L"release:")){if(!autoUpdate||updating)return;Release r;
@@ -145,10 +147,10 @@ static HRESULT onEnvironment(HRESULT e,IWebEnvironment*v){
 static bool writable(const Str&d){if(!isDir(d)&&!CreateDirectoryW(d.c_str(),0))return false;Str t=d+L"\\write.test";HANDLE f=CreateFileW(t.c_str(),GENERIC_WRITE,0,0,CREATE_ALWAYS,FILE_FLAG_DELETE_ON_CLOSE,0);if(f==INVALID_HANDLE_VALUE)return false;CloseHandle(f);return true;}
 
 int WINAPI wWinMain(HINSTANCE in,HINSTANCE,LPWSTR cmd,int){
-  GetModuleFileNameW(0,dir,560);*(wcsrchr(dir,L'\\')+1)=0;updated=wcsstr(cmd,L"--updated")!=0;int px=0,py=0;bool at=updated&&swscanf(cmd,L"--updated %d %d",&px,&py)==2;
+  GetModuleFileNameW(0,dir,560);*(wcsrchr(dir,L'\\')+1)=0;if(wcsstr(cmd,L"--wait"))return waitForPremiere();updated=wcsstr(cmd,L"--updated")!=0;int px=0,py=0;bool at=updated&&swscanf(cmd,L"--updated %d %d",&px,&py)==2;
   HANDLE one=CreateMutexW(0,0,L"Local\\" CLASS);
   for(int i=0;one&&WaitForSingleObject(one,i?200:0)==WAIT_TIMEOUT;i++){HWND o=updated&&i<50?0:FindWindowW(CLASS,0);if(o){if(IsIconic(o))ShowWindow(o,SW_RESTORE);SetForegroundWindow(o);return 0;}if(i>500)return 0;}   // already open: show that one. Still finishing: wait for it
-  recover();bits=readBits();autoUpdate=getIni(L"auto_update",L"1")!=L"0";
+  recover();refreshWait();bits=readBits();autoUpdate=getIni(L"auto_update",L"1")!=L"0";
   CoInitializeEx(0,COINIT_APARTMENTTHREADED);wchar_t l[700];path(l,L"WebView2Loader.dll");HMODULE lib=LoadLibraryExW(l,0,LOAD_WITH_ALTERED_SEARCH_PATH);CreateEnvironment make=lib?(CreateEnvironment)GetProcAddress(lib,"CreateCoreWebView2EnvironmentWithOptions"):0;if(!make){missing=true;return plain();}
   WNDCLASSEXW c={sizeof c};c.lpfnWndProc=proc;c.hInstance=in;c.lpszClassName=CLASS;c.hCursor=LoadCursorW(0,MAKEINTRESOURCEW(32512));c.hbrBackground=CreateSolidBrush(dark()?RGB(0x0B,0x0F,0x16):RGB(0xF5,0xF8,0xFC));c.hIcon=LoadIconW(in,MAKEINTRESOURCEW(1));RegisterClassExW(&c);
   int w,h;POINT z={px,py};if(!at)GetCursorPos(&z);HMONITOR mon=MonitorFromPoint(z,MONITOR_DEFAULTTONEAREST);
