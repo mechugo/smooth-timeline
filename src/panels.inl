@@ -11,7 +11,7 @@ static BOOL CALLBACK subProc(HWND h,LPARAM p){wchar_t t[24];if(GetWindowTextW(h,
 static HWND imageOf(HWND panel){HWND h=0;EnumChildWindows(panel,subProc,(LPARAM)&h);return h;}   // monitors hold their picture in a child window
 /* zoom bar with a round handle at each end (timeline and Effect Controls): row and handle centres in client coordinates */
 static bool zoomBar(HWND h,int&y,int&x0,int&x1,int deep){RECT q;GetClientRect(h,&q);int hh=min(deep,(int)q.bottom);Shot s;RECT a={0,q.bottom-hh,q.right,q.bottom};if(!shot(h,a,s))return false;
-  auto grey=[&](DWORD c){int l=min(R_(c),min(G_(c),B_(c))),u=max(R_(c),max(G_(c),B_(c)));return l>=60&&u<=135&&u-l<6;};   /* the thumb is brighter while the pointer is on it */auto lit=[&](DWORD c){return min(R_(c),min(G_(c),B_(c)))>140;};
+  const bool old=oldLook();const int lo_=old?44:60,lit_=old?118:140;auto grey=[&](DWORD c){int l=min(R_(c),min(G_(c),B_(c))),u=max(R_(c),max(G_(c),B_(c)));return l>=lo_&&u<=(old?110:135)&&u-l<6;};   /* the thumb is brighter while the pointer is on it */auto lit=[&](DWORD c){return min(R_(c),min(G_(c),B_(c)))>lit_;};
   for(int row=4;row<s.h-6;row++){int run=0;for(int x=0;x<=s.w;x++){if(x<s.w&&grey(s.at(x,row))&&(!run||abs(R_(s.at(x,row))-R_(s.at(x-1,row)))<=4)){run++;continue;}
       if(run>=6){int l=x-run,rr=x-1,nl=0,nr=0;for(int i=1;i<=13;i++){nl+=lit(s.at(l-i,row));nr+=lit(s.at(rr+i,row));}
         if(nl>=2&&nr>=2){int ca=0,cb=0;for(int k=1;k<8;k++){ca+=lit(s.at(l-6,row-k))||lit(s.at(l-7,row-k));cb+=lit(s.at(l-6,row+k))||lit(s.at(l-7,row+k));}
@@ -22,15 +22,17 @@ static bool zoomBar(HWND h,int&y,int&x0,int&x1,int deep){RECT q;GetClientRect(h,
 static bool vFind(HWND h,int cy,int&cx,int&k0,int&k1,int&r0,int&r1){static HDC dc=0;static HBITMAP bm=0;static DWORD*px=0;static int bh=0;RECT q;GetClientRect(h,&q);const int w=48;int n=q.bottom;if(q.right<200||n<60||n>6000||cy<0||cy>=n)return false;
   if(!dc)dc=CreateCompatibleDC(0);if(bh!=n){BITMAPINFO bi={{40,w,-n,1,32}};void*p=0;HBITMAP b=CreateDIBSection(0,&bi,0,&p,0,0);if(!b)return false;SelectObject(dc,b);if(bm)DeleteObject(bm);bm=b;px=(DWORD*)p;bh=n;}
   HDC d=GetDC(h);BitBlt(dc,0,0,w,n,d,q.right-w,0,SRCCOPY);ReleaseDC(h,d);GdiFlush();auto g=[&](int x,int y){return G_(px[y*w+x]);};
-  auto bg=[&](int v){return v>=24&&v<=36;};int c=-1,row=0;
-  for(int i=0;i<40&&c<0;i++)for(int y:{cy-i,cy+i}){if(y<0||y>=n||c>=0)continue;int run=0;for(int x=w-1;x>=w-30;x--){int v=g(x,y);if(v>=44&&v<=120){run++;continue;}if(run>=11&&run<=14&&bg(v)&&x+run+1<w&&bg(g(x+run+1,y))){c=x+1+run/2;row=y;break;}run=0;}}
+  const bool old=oldLook();const int lit_=old?108:140,thin=old?10:11;auto bg=[&](int v){return v>=(old?32:24)&&v<=36;};   /* old look: the bare track is 29, the panel 35 */int c=-1,row=0;
+  for(int i=0;i<40&&c<0;i++)for(int y:{cy-i,cy+i}){if(y<0||y>=n||c>=0)continue;int run=0;for(int x=w-1;x>=w-30;x--){int v=g(x,y);if(v>=44&&v<=120){run++;continue;}if(run>=thin&&run<=14&&bg(v)&&x+run+1<w&&bg(g(x+run+1,y))){c=x+1+run/2;row=y;break;}run=0;}}
   if(c<0)return false;int a=row,b=row;while(a>0&&!(bg(g(c,a-1))&&(a<2||bg(g(c,a-2)))))a--;while(b<n-1&&!(bg(g(c,b+1))&&(b>n-3||bg(g(c,b+2)))))b++;if(b-a<40)return false;
-  r0=r1=-1;for(int y=a;y<=b;y++)if(g(c,y)>140){r0=y+6;break;}for(int y=b;y>=a;y--)if(g(c,y)>140){r1=y-5;break;}if(r0<0||r1-r0<10)return false;
+  r0=r1=-1;for(int y=a;y<=b;y++)if(g(c,y)>lit_){r0=y+6;break;}for(int y=b;y>=a;y--)if(g(c,y)>lit_){r1=y-5;break;}if(r0<0||r1-r0<10)return false;
   cx=q.right-w+c;k0=a;k1=b;return true;}
 static const int BARMIN=60;
 /* ends of the zoom bar track */
-static bool ecView(HWND h,int y,int x0,int x1,int&k0,int&k1){Shot s;RECT q;GetClientRect(h,&q);RECT a={0,y,q.right,y+1};if(!shot(h,a,s))return false;auto tr=[&](DWORD c){int l=min(R_(c),min(G_(c),B_(c)));return l>=38&&l<=95;};
-  k0=x0-6;if(tr(s.at(x0-9,0)))for(k0=x0-9;k0>0&&tr(s.at(k0-1,0));)k0--;k1=x1+6;if(tr(s.at(x1+9,0)))for(k1=x1+9;k1<s.w-1&&tr(s.at(k1+1,0));)k1++;return k1-k0>BARMIN+30;}
+static bool ecView(HWND h,int y,int x0,int x1,int&k0,int&k1){Shot s;RECT q;GetClientRect(h,&q);RECT a={0,y,q.right,y+1};if(!shot(h,a,s))return false;const bool old=oldLook();auto tr=[&](DWORD c){int l=min(R_(c),min(G_(c),B_(c)));return old?l>=26&&l<=31:l>=38&&l<=95;};
+  /* old look: the list beside it has the colour of the track, only a thin border between them */
+  auto next=[&](int a,int b){return tr(s.at(b,0))&&(!old||tr(s.at(a,0))&&tr(s.at((a+b)/2,0)));};
+  k0=x0-6;if(next(x0-7,x0-9))for(k0=x0-9;k0>0&&tr(s.at(k0-1,0));)k0--;k1=x1+6;if(next(x1+7,x1+9))for(k1=x1+9;k1<s.w-1&&tr(s.at(k1+1,0));)k1++;return k1-k0>BARMIN+30;}
 /* scroll one step and back so the timeline reveals its layout; on any other panel this has no effect */
 static bool probeTl(const MSG*m,tDisp f,HWND h,POINT s){
   static HWND last=0;static DWORD at=0;if(h==last&&!(h==tl&&gStale)&&GetTickCount()-at<3000)return false;last=h;at=GetTickCount();
@@ -105,7 +107,7 @@ static HWND panelAt(const MSG*m,POINT s){HWND h=m->hwnd;for(int k=0;k<2;k++){for
 struct Find{HWND h;int x;};
 static BOOL CALLBACK monProc(HWND h,LPARAM p){if(IsWindowVisible(h)&&isPanel(h)&&imageOf(h)){RECT r;GetWindowRect(h,&r);Find*f=(Find*)p;if(r.left>f->x){f->x=r.left;f->h=h;}}return TRUE;}
 static bool frameStep(const MSG*m,tDisp f,HWND mon,int d){ // the wheel over a monitor's time ruler steps frame by frame
-  int y,a,b;if(!mon||!zoomBar(mon,y,a,b,200))return false;POINT p={(a+b)/2,y-30};ClientToScreen(mon,&p);
+  int y,a,b;if(!mon||!zoomBar(mon,y,a,b,200))return false;POINT p={(a+b)/2,y-(oldLook()?14:30)};ClientToScreen(mon,&p);
   give(m,f,mon,WM_MOUSEMOVE,0,p);give(m,f,mon,WM_MOUSEWHEEL,0,p,d);return true;}
 /* Effect Controls: Shift + wheel over the keyframe area steps frame by frame; everything else stays with the host */
 static bool wheelEc(const MSG*m,tDisp f,HWND h,POINT s,int d,int k){

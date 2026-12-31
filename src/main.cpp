@@ -36,7 +36,7 @@ static void realInv(HWND h,const RECT*r){lg(1,h,r,0,0);LONG64 t=now();O(hInv,tIn
 // Mode 2 leaves that column out while scrolling and redraws it once when the scrolling stops.
 static bool plain=false,noTrim=false; static HWND healH=0; static RECT healR,healQ; static UINT_PTR healT=0;
 static void CALLBACK healProc(HWND,UINT,UINT_PTR id,DWORD){KillTimer(0,id);healT=0;if(healH&&IsWindow(healH)){O(hInv,tInv)(healH,&healQ,FALSE);O(hInv,tInv)(healH,&healR,FALSE);S->heals++;}healH=0;}
-static HWND tl=0;static RECT gQ,gR;static int gTop=0,gBot=0,gRight=0;static bool learned=false,gStale=false;static RECT gCli;static HWND lastDown=0;
+static HWND tl=0;static RECT gQ,gR;static int gTop=-1,gBot=0,gRight=0;/* gTop: -1 = not seen yet. In 2024 the ruler starts at row 0 */static bool learned=false,gStale=false;static RECT gCli;static HWND lastDown=0;
 static void trim(Pend&p){
   if(S->mode<2||S->mode==3||!plain||p.full)return;
   for(int a=0;a<p.n;a++)for(int b=0;b<p.n;b++){RECT&q=p.r[a];RECT&r=p.r[b];
@@ -125,7 +125,9 @@ static HCURSOR WINAPI xSetCur(HCURSOR c){if(ui()){S->cur=(LONG64)c;S->curN++;if(
 #define E(n,f) {n,(void*)f,0,0}
 Hook H[]={E("InvalidateRect",xInv),E("UpdateWindow",xUpd),E("DispatchMessageW",xDispW),E("DispatchMessageA",xDispA),E("BeginPaint",xhBegin),E("GetUpdateRgn",xhGUR),E("GetUpdateRect",xhGURect),E("ValidateRect",xhVal),E("ValidateRgn",xhValRgn),E("InvalidateRgn",xhInvRgn),E("RedrawWindow",xhRedraw),E("SetWindowPos",xhSWP),E("ShowWindow",xhShow),E("DestroyWindow",xhDestroy),E("ScrollWindowEx",xhScrollEx),E("PeekMessageW",xhPeekW),E("PeekMessageA",xhPeekA),E("GetMessageW",xhGetW),E("GetMessageA",xhGetA),E("MsgWaitForMultipleObjectsEx",xhMsgWaitEx),E("MsgWaitForMultipleObjects",xhMsgWait),E("GetKeyState",xGKS),E("GetAsyncKeyState",xGAKS),E("GetCursorPos",xGCP),E("SetCursor",xSetCur)};
 static bool put(void**slot,void*v){DWORD o;if(!VirtualProtect(slot,8,PAGE_READWRITE,&o))return false;InterlockedExchangePointer(slot,v);VirtualProtect(slot,8,o,&o);return true;}
-static void unhook(){for(int i=0;i<hN;i++)if(H[i].slot&&*H[i].slot==H[i].fn)put(H[i].slot,H[i].orig);S->hooked=0;S->mode=0;}
+/* every import entry that is replaced. Newer versions of Premiere Pro are one big exe; older ones keep the interface in DLLs next to it, each with its own entries */
+struct Slot{void**at;void*was;int i;};static Slot L[160];static int lN=0;
+static void unhook(){for(int k=0;k<lN;k++)if(L[k].at&&*L[k].at==H[L[k].i].fn)put(L[k].at,L[k].was);S->hooked=0;S->mode=0;}
 static bool panning;
 /* dragging the horizontal scrollbar or one of its round handles */
 static struct{bool on;int part,x;}sbar;static int barH=0;   // barH: height of the thumb last seen, 13 at 100% display scaling
@@ -138,8 +140,11 @@ static void headStop(bool now_){if(phd.on){phd.on=false;smHeadEnd(now_);}}
 static bool onMarker(POINT);static bool range(int&,int&);static int splitY();
 static bool onOther(int x,int cy){POINT c={x,cy};int a,b;return onMarker(c)||(cy<splitY()&&range(a,b)&&(abs(x-a)<=6||abs(x-b)<=6));}   // a marker or an In/Out edge is taken instead
 static const BYTE LBT_=4;
-/* how far past the right edge the pointer has to be before the host scrolls: Premiere Pro 2026 starts some pixels later than 2027 */
-static int edgeOut(){static int v=0;if(!v){v=12;wchar_t p[600];static BYTE b[8192];VS_FIXEDFILEINFO*i=0;UINT l;if(GetModuleFileNameW(0,p,600)&&GetFileVersionInfoW(p,0,sizeof b,b)&&VerQueryValueW(b,L"\\",(void**)&i,&l)&&HIWORD(i->dwFileVersionMS)==26)v=20;}return v;}
+/* how far past the right edge the pointer has to be before the host scrolls: up to 2026 Premiere Pro starts some pixels later than 2027 */
+static int hostMajor(){static int v=-1;if(v<0){v=0;wchar_t p[600];static BYTE b[8192];VS_FIXEDFILEINFO*i=0;UINT l;if(GetModuleFileNameW(0,p,600)&&GetFileVersionInfoW(p,0,sizeof b,b)&&VerQueryValueW(b,L"\\",(void**)&i,&l))v=HIWORD(i->dwFileVersionMS);}return v;}
+static int edgeOut(){int v=hostMajor();return v&&v<=26?20:12;}
+/* the interface was redrawn in 2025. Before, the scrollbars were darker (thumb 49 on a track of 29) and their handles at most 138 bright */
+static bool oldLook(){static int v=-1;if(v<0){int m=hostMajor();v=m&&m<=24;smOldLook=v==1;}return v==1;}
 static void headTry(){ // the host may move its playhead a moment after the press: keep trying while the button is down
   if(smHeadOn())return;O(hUpd,BOOL(WINAPI*)(HWND))(tl);POINT o={0,0};ClientToScreen(tl,&o);if(smHeadStart(tl,gQ.top,gQ.left+2,gRightEdge(),phd.x,o.x,EMU_ON,EMU_X))S->vN[4]++;}
 static LRESULT barDown(const MSG*m,tDisp f){int x=(short)LOWORD(m->lParam),cy=(short)HIWORD(m->lParam),y,x0,x1,k0,k1;barStop();headStop(true);
@@ -202,7 +207,7 @@ static LRESULT core(const MSG*m,tDisp f){
   if(sm)smBegin(tl);
   __try{r=f(m);}__finally{
     flush();
-    if((sm&&(learned||bar))||vs||vdr||(S->mode==2&&learned&&tl&&IsWindow(tl)&&(!gTop||!gRight))){O(hUpd,BOOL(WINAPI*)(HWND))(tl);flush();}   // the ruler is repainted late by the host; bring it in step
+    if((sm&&(learned||bar))||vs||vdr||(S->mode==2&&learned&&tl&&IsWindow(tl)&&(gTop<0||!gRight))){O(hUpd,BOOL(WINAPI*)(HWND))(tl);flush();}   // the ruler is repainted late by the host; bring it in step
     active=false;S->wheel++;S->wheelTicks+=now()-a;if(AbnormalTermination())smStepDone();}
   POINT cp={(short)LOWORD(m->lParam),(short)HIWORD(m->lParam)};if(sm)ScreenToClient(tl,&cp);int cxs=cp.x;
   int cd[6],nc=suggest(cd);S->hz=smHz;smTestHz=S->testHz;
@@ -212,33 +217,47 @@ static LRESULT core(const MSG*m,tDisp f){
   if(bar){int y,x0,x1;sbar.x=(short)LOWORD(m->lParam);POINT p={sbar.x,0};if(IsWindow(tl)){ClientToScreen(tl,&p);if(sm&&zoomBar(tl,y,x0,x1,62))smBarStep(tl,p.x,x0,x1);}S->barN[2]++;
     smStepDone();if(m->message==WM_LBUTTONUP)barStop();return r;}
   if(sm){
-    if(learned&&gTop&&gBot&&gRight>gQ.left+200){RECT g={gQ.left+1,gTop,min(gRight,(int)gR.right-20),min(gBot+5,(int)gR.bottom)};
+    if(learned&&gTop>=0&&gBot&&gRight>gQ.left+200){RECT g={gQ.left+1,gTop,min(gRight,(int)gR.right-20),min(gBot+5,(int)gR.bottom)};
       static RECT last;if(EqualRect(&g,&last)||!smReady(tl)){last=g;smEnd(tl,zoom,vert?0:(short)HIWORD(m->wParam),cd,shift?nc:-1,cxs);smGeometry(tl,g);}else{last=g;smCancel();smGeometry(tl,g);}}
     else smEnd(tl,zoom,vert?0:(short)HIWORD(m->wParam),cd,shift?nc:-1,cxs);}
   smStepDone();
   return r;}
 #include "nav.inl"
-static LRESULT disp(const MSG*m,tDisp f){
+static LRESULT disp(const MSG*m,tDisp f){oldLook();
   if(m&&!S->tid&&(m->message==WM_MOUSEWHEEL||m->message==WM_MOUSEMOVE))S->tid=GetCurrentThreadId();
   if(m&&ui()){if(m->message==WM_MOUSELEAVE&&m->hwnd==tl)ioHover=0;LRESULT r=0;if(nav(m,f,&r)){if(m->message==WM_MOUSEMOVE)ioPointer(m);return r;}}
   LRESULT q=core(m,f);if(m&&S->nav&&m->message==WM_MOUSEMOVE&&ui()&&tl)toolWatch(m,false);if(m&&ui()&&m->message==WM_MOUSEMOVE)ioPointer(m);return q;}
-static bool install(){
-  BYTE*b=(BYTE*)GetModuleHandleW(0);auto nt=(IMAGE_NT_HEADERS*)(b+((IMAGE_DOS_HEADER*)b)->e_lfanew);
-  auto d=nt->OptionalHeader.DataDirectory[1];if(!d.Size)return false;HMODULE u=GetModuleHandleW(L"user32.dll");
+static Start noStart,*T0=&noStart;   // where the DLL says how far it came
+static bool stop(LONG s){T0->step=s;return false;}
+static bool collect(HMODULE m){   // the entries of one module. false: it has no import table
+  BYTE*b=(BYTE*)m;auto nt=(IMAGE_NT_HEADERS*)(b+((IMAGE_DOS_HEADER*)b)->e_lfanew);auto d=nt->OptionalHeader.DataDirectory[1];if(!d.Size)return false;
   for(auto im=(IMAGE_IMPORT_DESCRIPTOR*)(b+d.VirtualAddress);im->Name;im++){
     if(_stricmp((char*)b+im->Name,"user32.dll")||!im->OriginalFirstThunk)continue;
     auto n=(IMAGE_THUNK_DATA*)(b+im->OriginalFirstThunk);auto a=(void**)(b+im->FirstThunk);
     for(;n->u1.AddressOfData;n++,a++){if(IMAGE_SNAP_BY_ORDINAL(n->u1.Ordinal))continue;auto nm=((IMAGE_IMPORT_BY_NAME*)(b+n->u1.AddressOfData))->Name;
-      for(int i=0;i<hN;i++)if(!strcmp(nm,H[i].name)){H[i].slot=a;H[i].orig=*a;}}}
+      for(int i=0;i<hN;i++)if(!strcmp(nm,H[i].name)&&lN<160){L[lN++]={a,*a,i};if(!H[i].slot){H[i].slot=a;H[i].orig=*a;}}}}
+  return true;}
+/* where older versions (seen in 25.6) keep the interface. Only these: other programs' plug-ins stay as they are */
+static const wchar_t*const PARTS[]={L"dvaui.dll",L"Frontend.dll",L"UIFramework.dll",L"HandlerTimeline.dll",L"HandlerEffectControls.dll",L"dvaworkspace.dll",L"dvacore.dll"};
+static bool install(){
+  HMODULE u=GetModuleHandleW(L"user32.dll"),exe=GetModuleHandleW(0);if(!collect(exe))return stop(3);
+  if(!H[hInv].slot){wchar_t f[640];DWORD n=GetModuleFileNameW(exe,f,600);wchar_t*e=n&&n<600?wcsrchr(f,L'\\'):0;
+    if(e)for(auto p:PARTS){lstrcpyW(e+1,p);if(HMODULE m=GetModuleHandleW(f))collect(m);}}   // with the full path: a file of that name from another folder is not Premiere Pro's
   // need the essentials, and refuse if somebody else already hooked InvalidateRect
-  if(!H[hInv].slot||!H[hUpd].slot||!(H[hDispW].slot||H[hDispA].slot)||H[hInv].orig!=(void*)GetProcAddress(u,"InvalidateRect"))return false;
-  int c=0;for(int i=hN-1;i>=0;i--)if(H[i].slot&&i!=hDispW&&i!=hDispA&&put(H[i].slot,H[i].fn))c++;
-  for(int i:{hDispW,hDispA})if(H[i].slot&&put(H[i].slot,H[i].fn))c++;   // the gate goes in last
+  T0->missing=(H[hInv].slot?0:1)|(H[hUpd].slot?0:2)|(H[hDispW].slot||H[hDispA].slot?0:4);if(T0->missing)return stop(4);
+  void*real=(void*)GetProcAddress(u,"InvalidateRect");for(int k=0;k<lN;k++)if(L[k].i==hInv&&L[k].was!=real){
+    HMODULE o=0;wchar_t f[600]=L"";if(GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,(LPCWSTR)L[k].was,&o))GetModuleFileNameW(o,f,599);
+    const wchar_t*n=wcsrchr(f,L'\\');lstrcpynW(T0->who,n?n+1:f,64);return stop(5);}
+  for(int i=0;i<hN;i++)if(!H[i].orig)H[i].orig=(void*)GetProcAddress(u,H[i].name);   // not used by the host, but the mod may call it
+  int c=0;auto gate=[](int i){return i==hDispW||i==hDispA;};
+  for(int g=0;g<2;g++)for(int k=lN-1;k>=0;k--)if(gate(L[k].i)==(g==1)&&put(L[k].at,H[L[k].i].fn))c++;   // the gate goes in last
   S->hooked=c;return true;}
 BOOL APIENTRY DllMain(HMODULE m,DWORD why,LPVOID){
   if(why==DLL_PROCESS_ATTACH){DisableThreadLibraryCalls(m);S=&dummy;
     wchar_t n[64];wsprintfW(n,SHNAME,GetCurrentProcessId());
-    HANDLE h=CreateFileMappingW(INVALID_HANDLE_VALUE,0,PAGE_READWRITE,0,sizeof(Shared),n);if(!h||GetLastError()==ERROR_ALREADY_EXISTS)return FALSE;
-    S=(Shared*)MapViewOfFile(h,FILE_MAP_ALL_ACCESS,0,0,sizeof(Shared));if(!S)return FALSE;
-    S->magic=0x50505243;smInit(&S->sm);if(!install()){UnmapViewOfFile(S);S=&dummy;CloseHandle(h);return FALSE;}}
+    wchar_t q[64];wsprintfW(q,STNAME,GetCurrentProcessId());HANDLE t=OpenFileMappingW(FILE_MAP_ALL_ACCESS,0,q);void*tv=t?MapViewOfFile(t,FILE_MAP_ALL_ACCESS,0,0,sizeof(Start)):0;if(tv)T0=(Start*)tv;T0->step=1;
+    auto done=[&](BOOL r){T0=&noStart;if(tv)UnmapViewOfFile(tv);if(t)CloseHandle(t);return r;};
+    HANDLE h=CreateFileMappingW(INVALID_HANDLE_VALUE,0,PAGE_READWRITE,0,sizeof(Shared),n);DWORD e=GetLastError();if(!h||e==ERROR_ALREADY_EXISTS){T0->error=e;stop(2);if(h)CloseHandle(h);return done(FALSE);}
+    S=(Shared*)MapViewOfFile(h,FILE_MAP_ALL_ACCESS,0,0,sizeof(Shared));if(!S){T0->error=GetLastError();stop(2);S=&dummy;CloseHandle(h);return done(FALSE);}
+    S->magic=0x50505243;smInit(&S->sm);if(!install()){UnmapViewOfFile(S);S=&dummy;CloseHandle(h);return done(FALSE);}T0->step=9;done(TRUE);}
   return TRUE;}

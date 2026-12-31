@@ -7,11 +7,11 @@
 <h1 align="center">Timeline Tweaks</h1>
 
 <p align="center">
-  <b>Small mods for Adobe Premiere Pro 2026 and 2027 on Windows, in one program.</b><br>
+  <b>Small mods for Adobe Premiere Pro 2022 to 2027 on Windows, in one program.</b><br>
   Open it, choose what you want, click <b>Start mods</b>. Free, open source and unofficial.
 </p>
 
-<h3 align="center"><a href="https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.0/Timeline-Tweaks-v2.0.0.zip">Download Timeline Tweaks</a></h3>
+<h3 align="center"><a href="https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.1/Timeline-Tweaks-v2.0.1.zip">Download Timeline Tweaks</a></h3>
 
 > [!IMPORTANT]
 > **Smooth Timeline and Mouse Scroll Zoom are now Timeline Tweaks.** The two mods became one program with a new name. Everything is in it, and you choose what is on.
@@ -78,17 +78,17 @@ Drag on the upper half of the ruler. Off until you switch it on.
 
 | You want to... | Download |
 |---|---|
-| **Use it in Premiere Pro** | **[`Timeline-Tweaks-v2.0.0.zip`](https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.0/Timeline-Tweaks-v2.0.0.zip)**. It is the only file you need. |
-| Add a function to a program you are making | [`Timeline-Tweaks-for-developers-v2.0.0.zip`](https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.0/Timeline-Tweaks-for-developers-v2.0.0.zip). See [For developers](#for-developers). |
+| **Use it in Premiere Pro** | **[`Timeline-Tweaks-v2.0.1.zip`](https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.1/Timeline-Tweaks-v2.0.1.zip)**. It is the only file you need. |
+| Add a function to a program you are making | [`Timeline-Tweaks-for-developers-v2.0.1.zip`](https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.1/Timeline-Tweaks-for-developers-v2.0.1.zip). See [For developers](#for-developers). |
 
 > [!WARNING]
 > **Experimental. Work on a copy of your project.**
-> This program loads a DLL into Premiere Pro while it runs. It was tested on one PC only, with Premiere Pro 26.5.2 and 27.0.1: every function, turning it on and off, and hundreds of random gestures, after which no clip or marker had moved. Cutting, undo, long sessions and other PCs have not been tested yet.
+> This program loads a DLL into Premiere Pro while it runs. It was tested on one PC only, with Windows 10 and [these versions](#tested-versions): every function, turning it on and off, and random gestures, after which no clip had moved. Cutting, undo, long sessions, Windows 11 and other PCs have not been tested yet.
 > It is not made, supported or endorsed by Adobe, and changing how Premiere Pro behaves may go against [Adobe's terms](https://www.adobe.com/legal/terms.html). Using it is your own decision and risk.
 
 ## Install
 
-1. Download [`Timeline-Tweaks-v2.0.0.zip`](https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.0/Timeline-Tweaks-v2.0.0.zip) and extract the **whole** folder. Keep the files together.
+1. Download [`Timeline-Tweaks-v2.0.1.zip`](https://github.com/mechugo/timeline-tweaks/releases/download/v2.0.1/Timeline-Tweaks-v2.0.1.zip) and extract the **whole** folder. Keep the files together.
 2. Open Premiere Pro and a **copy** of a project.
 3. Open `Timeline Tweaks.exe`, choose the functions and click **Start mods**.
 
@@ -98,9 +98,26 @@ While the program runs, its icon is next to the clock: in colour when the mods a
 
 The settings also have **Open with Windows**, which starts it as just that icon, and **Update automatically**. The button with the sun or the moon switches between the light and the dark theme.
 
+Everything is free. If you want to support the project, the orange button at the top opens a [Ko-fi](https://ko-fi.com/hugo671260) page in your browser.
+
 The files are not signed, so Windows or your antivirus may warn about them. If you would rather not trust a download, [build it yourself](#build-it-from-the-source).
 
 **Coming from Smooth Timeline or Mouse Scroll Zoom 1.0.0?** Close Premiere Pro, delete the old folders and use this one instead.
+
+**Something does not work?** Open the settings and click **Report a problem**. It writes down what went wrong and your versions, without names of people, folders or projects. It does list your PC, your antivirus and the files of other programs loaded in Premiere Pro. Nothing is sent by itself: read it, copy it and paste it in an [issue](https://github.com/mechugo/timeline-tweaks/issues).
+
+## Tested versions
+
+| Premiere Pro | Versions tested |
+|---|---|
+| 2027 | 27.0.1 |
+| 2026 | 26.0.0, 26.5.2 (with Timeline Tweaks 2.0.0) |
+| 2025 | 25.6.4 |
+| 2024 | 24.6.1 |
+| 2023 | 23.6.0 |
+| 2022 | 22.6.2 |
+
+Other versions between 22 and 27 should work too, but were not tested.
 
 ## Good to know about the functions
 
@@ -135,7 +152,7 @@ The files are not signed, so Windows or your antivirus may warn about them. If y
 ## Requirements
 
 - Windows 10 or 11, 64-bit
-- Adobe Premiere Pro 2026 or 2027 (version 26 or 27), your own licensed copy. Other versions are refused. If both are open, **Start mods** works in both.
+- Adobe Premiere Pro 2022 to 2027 (version 22 to 27), your own licensed copy. Other versions are refused. If more than one is open, **Start mods** works in all of them. See the [tested versions](#tested-versions).
 - Microsoft Edge WebView2 for the window. Windows 11 has it, and most Windows 10 PCs do too. Without it, the program turns on and off with a message instead, using `settings.ini`.
 
 There is no Mac or Linux version: the mod is built on parts of Windows.
@@ -150,7 +167,7 @@ With **Update automatically** on, this happens by itself when the window opens. 
 
 Want the smooth timeline, or any single function, in your own program? **Go ahead.** The license is MIT: use it, change it and ship it, also in paid programs. The only condition is to keep the copyright notice from [LICENSE](LICENSE).
 
-`Timeline-Tweaks-for-developers-v2.0.0.zip` has:
+`Timeline-Tweaks-for-developers-v2.0.1.zip` has:
 
 - `timeline_tweaks.dll`, which does the work inside Premiere Pro
 - `timeline_tweaks.h` for C and C++, and `timeline_tweaks.py` for Python
@@ -190,7 +207,7 @@ If you use a coding assistant that can run commands on your PC, paste this:
 ```text
 Help me install https://github.com/mechugo/timeline-tweaks on this Windows PC.
 Read README.md and AGENTS.md first. Before running anything, tell me in plain words
-what the program does and its risks, and check that I have Premiere Pro 2026 or 2027 and the
+what the program does and its risks, and check that I have Premiere Pro 2022 to 2027 and the
 Visual Studio 2022 C++ tools. Ask me before installing anything or changing any
 security setting. Then build it with build.bat and show me how to start and stop it.
 ```
@@ -203,7 +220,7 @@ Switch off **Start with Premiere Pro** and **Open with Windows** if you used the
 
 ## How it works
 
-`Timeline Tweaks.exe` finds the running Premiere Pro and loads `timeline_tweaks.dll` into it with `CreateRemoteThread` and `LoadLibraryW`. The DLL redirects a few Windows functions (such as `DispatchMessage` and `InvalidateRect`) **in memory**, in Premiere's import table. That is how it knows when the timeline was drawn, and how it turns your gestures into ones Premiere already understands. A DirectComposition layer over the timeline shows the smooth motion.
+`Timeline Tweaks.exe` finds the running Premiere Pro and loads `timeline_tweaks.dll` into it with `CreateRemoteThread` and `LoadLibraryW`. The DLL redirects a few Windows functions (such as `DispatchMessage` and `InvalidateRect`) **in memory**, in Premiere's import tables: that of the program itself, or in older versions those of its interface files, such as `dvaui.dll`. That is how it knows when the timeline was drawn, and how it turns your gestures into ones Premiere already understands. A DirectComposition layer over the timeline shows the smooth motion.
 
 - No Adobe file is changed, and none is included here. The program only reads the version number of Premiere Pro.
 - **Start with Premiere Pro** and **Open with Windows** are off until you switch them on. The first one starts a small helper with Windows, without a window, that waits for Premiere Pro to open. The second one starts this program as an icon next to the clock, or with its window if you switch off **Open minimized**. They are the entries `Timeline Tweaks` and `Timeline Tweaks launcher` in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, and switching them off removes them.
@@ -224,7 +241,7 @@ Switch off **Start with Premiere Pro** and **Open with Windows** if you used the
 | Folder | Contents |
 |---|---|
 | `src` | The DLL: hooks and redraws (`main.cpp`), smooth motion (`smooth.cpp`, `vert.inl`, `head.inl`), gestures (`nav.inl`, `panels.inl`, `cursor.inl`) |
-| `app` | The program: window (`window.cpp`, `corners.h`, `ui`), choices (`engine.h`), updates (`update.h`), starting with Premiere Pro or Windows (`wait.h`) |
+| `app` | The program: window (`window.cpp`, `corners.h`, `ui`), choices (`engine.h`), updates (`update.h`), starting with Premiere Pro or Windows (`wait.h`), the report (`report.h`) |
 | `sdk` | The files for developers. The program itself uses the same header |
 
 ## License and trademarks

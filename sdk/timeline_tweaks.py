@@ -69,7 +69,7 @@ def _load(pid, dll):
     if not p: raise PermissionError("no access to Premiere Pro: is it open, and not as administrator?")
     try:
         x, n = C.create_unicode_buffer(600), W.DWORD(600)
-        if not k.QueryFullProcessImageNameW(p, 0, x, C.byref(n)) or _major(x.value) not in (26, 27): raise RuntimeError("only for Premiere Pro 2026 and 2027 (26.x, 27.x)")
+        if not k.QueryFullProcessImageNameW(p, 0, x, C.byref(n)) or _major(x.value) not in range(22, 28): raise RuntimeError("only for Premiere Pro 2022 to 2027 (22.x to 27.x)")
         size = len(dll.encode("utf-16-le")) + 2; m = k.VirtualAllocEx(p, None, size, 0x3000, 4)
         if not m or not k.WriteProcessMemory(p, m, dll, size, None): raise RuntimeError("could not write to Premiere Pro")
         t = k.CreateRemoteThread(p, None, 0, k.GetProcAddress(k.GetModuleHandleW("kernel32"), b"LoadLibraryW"), m, 0, None)

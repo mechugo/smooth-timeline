@@ -40,6 +40,6 @@ static int waitForPremiere(){
     for(int i=0;i<o.n;i++){DWORD p=o.p[i];bool was=false;for(DWORD d:done)was|=d==p;if(was){keep.push_back(p);continue;}if(!known(p))continue;
       if(ttw_get(p)){keep.push_back(p);continue;}                                 // somebody was faster
       int n=0;for(auto&r:ready)if(r.first==p)n=r.second;n=isReady(p)?n+1:0;if(n<3){now.push_back({p,n});continue;}   // calm for some seconds, not in the middle of its start
-      LONG b=readBits();wchar_t d[700];path(d,DLL);if(b)ttw_set(p,d,b);keep.push_back(p);}
+      LONG b=readBits();wchar_t d[700];path(d,DLL);if(b){int e=ttw_set(p,d,b);keepTry(L"with_premiere",tryText(p,e,d));}keep.push_back(p);}
     done=keep;ready=now;}
   CloseHandle(stop);CloseHandle(m);return 0;}

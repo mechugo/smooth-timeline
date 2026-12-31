@@ -27,11 +27,13 @@
 #define HOUR 3600000
 #endif
 #define PAGE L"https://github.com/" REPO
-enum{WM_POST=WM_APP+1,WM_ENGINE,WM_RELEASE,WM_UPDATED,WM_PLAIN,WM_FAILED,WM_LOOK,WM_TRAY};enum{W=1120,H=718};
+enum{WM_POST=WM_APP+1,WM_ENGINE,WM_RELEASE,WM_UPDATED,WM_PLAIN,WM_FAILED,WM_LOOK,WM_TRAY,WM_REPORT};enum{W=1120,H=718};
 static HWND win;static IWebController*ctl;static IWebView*web;static LONG bits,shownOn=-1,shownOpen=-1;static volatile bool closing,installed,stopped,checking;static bool glassy,tucked,missing,busy,mayInstall,ready,updated,updating;static volatile LONG autoUpdate;static Release rel;
 static void ini(wchar_t*o){path(o,L"settings.ini");}
+static bool writable(const Str&);
 static void setIni(const wchar_t*k,const wchar_t*v){wchar_t m[700];ini(m);WritePrivateProfileStringW(L"program",k,v,m);}
 static Str getIni(const wchar_t*k,const wchar_t*d){wchar_t m[700],o[64];ini(m);GetPrivateProfileStringW(L"program",k,d,o,64,m);return o;}
+#include "report.h"
 static void post(const Str&json){if(web&&ready)web->PostJson(json.c_str());}
 /* the theme before the page is there: the choice, or else the one of Windows */
 static bool dark(){Str t=getIni(L"theme",L"");if(!t.empty())return t==L"dark";DWORD v=1,n=sizeof v;RegGetValueW(HKEY_CURRENT_USER,L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",L"AppsUseLightTheme",RRF_RT_REG_DWORD,0,&v,&n);return !v;}
@@ -51,6 +53,8 @@ static Str wide(const std::string&s){int n=MultiByteToWideChar(CP_UTF8,0,s.data(
 // ---- threads: nothing slow ever runs in the window's own thread ----
 struct Job{LONG bits;};
 static DWORD WINAPI engineJob(void*p){Job j=*(Job*)p;delete(Job*)p;const char*e=turnOn(j.bits);PostMessageW(win,WM_ENGINE,0,(LPARAM)e);return 0;}
+static bool reporting;static Str report;   // the text the person sees is the one that is copied
+static DWORD WINAPI reportJob(void*p){Ask*q=(Ask*)p;Str s=reportText(*q);delete q;postLater(WM_REPORT,s);return 0;}
 static DWORD WINAPI checkJob(void*){std::string j;bool ok=checkRelease(j);checking=false;postLater(WM_RELEASE,ok?wide(j):L"");return 0;}
 static DWORD WINAPI updateJob(void*){
   int last=-1;up(L"dl");Got g=download(rel,[&](int p){if(p!=last){last=p;up(L"dl",p);}return !stopped&&!closing;});
@@ -94,6 +98,11 @@ static void menu(){
   HMENU m=CreatePopupMenu();AppendMenuW(m,MF_STRING,1,wordOpen.c_str());AppendMenuW(m,MF_STRING,2,wordQuit.c_str());SetMenuDefaultItem(m,1,FALSE);POINT p;GetCursorPos(&p);SetForegroundWindow(win);
   int k=TrackPopupMenu(m,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,win,0);DestroyMenu(m);if(k==1)PostMessageW(win,WM_TRAY,0,WM_LBUTTONUP);if(k==2){leaving=true;PostMessageW(win,WM_CLOSE,0,0);}}
 static void drag(){POINT p;GetCursorPos(&p);ReleaseCapture();PostMessageW(win,WM_NCLBUTTONDOWN,HTCAPTION,MAKELPARAM(p.x,p.y));}
+#ifdef TTW_TEST
+static bool toClipboard(const Str&s){FILE*f=_wfopen((Str(dir)+L"copied.txt").c_str(),L"wb");if(!f)return false;fwrite(s.data(),2,s.size(),f);fclose(f);return true;}   // tests leave the clipboard of the person alone
+#else
+static bool toClipboard(const Str&s){return copyText(win,s);}
+#endif
 static void message(const Str&m){
   auto is=[&](const wchar_t*k){return m.compare(0,wcslen(k),k)==0;};Str arg=m.find(':')==m.npos?L"":m.substr(m.find(':')+1);
   if(m==L"ready"){ready=true;if(LONG on=someOn())bits=on;   // already on: show what is really on
@@ -106,7 +115,11 @@ static void message(const Str&m){
   else if(m==L"close")PostMessageW(win,WM_CLOSE,0,0);
   else if(m==L"github")ShellExecuteW(win,0,PAGE,0,0,SW_SHOW);
   else if(m==L"releases")ShellExecuteW(win,0,PAGE L"/releases/latest",0,0,SW_SHOW);
+  else if(m==L"tip")ShellExecuteW(win,0,L"https://ko-fi.com/hugo671260/?hidefeed=true&widget=true&embed=true",0,0,SW_SHOW);   // only the panel for tips, without the feed
   else if(m==L"twitter")ShellExecuteW(win,0,L"https://x.com/hugoeditor_",0,0,SW_SHOW);
+  else if(m==L"report"){if(reporting)return;reporting=true;Ask*q=new Ask{premieres(),bits,busy?L"still starting":tried};if(!start(reportJob,q)){delete q;reporting=false;post(L"{\"t\":\"report\",\"text\":\"\"}");}}
+  else if(m==L"copy"){bool k=false;if(!report.empty())k=toClipboard(report);post(k?L"{\"t\":\"copied\",\"ok\":1}":L"{\"t\":\"copied\",\"ok\":0}");}
+  else if(m==L"issue")ShellExecuteW(win,0,PAGE L"/issues/new?template=1-problem.yml",0,0,SW_SHOW);
   else if(m==L"off"){changeOn(0);paused.n=0;state(0,true);}
   else if(m==L"on"){if(busy)return;paused.n=0;if(!premieres().n||!bits){state(0,true);return;}busy=true;if(!start(engineJob,new Job{bits},&engineRun)){busy=false;state("fail",true);}}
   else if(is(L"set:")){LONG was=bits;bits=_wtoi(arg.c_str())&TTW_ALL;LONG on=busy?0:someOn();if(on)bits=(on^was^bits)&TTW_ALL;   // only the one that was switched: another program may have changed the others
@@ -139,6 +152,7 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
   case WM_TIMER:if(w==1){state();badge();}else if(w==3)check(false);else if(w==4){KillTimer(h,4);reveal();}else{KillTimer(h,2);reveal();}return 0;
   case WM_POST:{Str*s=(Str*)l;post(*s);delete s;return 0;}
   case WM_RELEASE:{Str*s=(Str*)l;if(s->empty())noAnswer();else post(L"{\"t\":\"release\",\"data\":"+*s+L"}");delete s;return 0;}
+  case WM_REPORT:{Str*s=(Str*)l;report=*s;delete s;reporting=false;post(L"{\"t\":\"report\",\"text\":\""+json(report)+L"\"}");return 0;}
   case WM_ENGINE:{busy=false;LONG on=someOn();if(!*(const char*)l&&on&&on!=bits)changeOn(bits);state((const char*)l,true);badge();return 0;}   // a function may have been switched meanwhile
   case WM_LOOK:if(tucked)untuck();else again();return 0;                  // the program was started once more
   case WM_CLOSE:if(tuck())return 0;break;
@@ -162,7 +176,7 @@ static int plain(){
   else if(someOn()){changeOn(0);t=L"Timeline Tweaks: OFF";}
   else if(!bits)t=L"Every function is set to 0 in settings.ini, so there is nothing to turn on.";
   else{Str e=wide(turnOn(bits));t=e.empty()?Str(no)+L"Timeline Tweaks: ON, with the choices in settings.ini.\n\nRun this program again to turn it off.":
-    e==L"version"?L"This only works with Premiere Pro 2026 and 2027. Nothing was changed.":e==L"access"?L"No access to Premiere Pro. If it runs as administrator, run this program as administrator too.":
+    e==L"version"?L"This only works with Premiere Pro 2022 to 2027. Nothing was changed.":e==L"access"?L"No access to Premiere Pro. If it runs as administrator, run this program as administrator too.":
     e==L"missing"?DLL L" is missing. Extract the whole folder and keep the files together.":L"Could not turn on. Close Premiere Pro, open it again and try once more.";}
   MessageBoxW(0,t.c_str(),TITLE,MB_OK|MB_ICONINFORMATION|MB_TOPMOST);return 0;}
 

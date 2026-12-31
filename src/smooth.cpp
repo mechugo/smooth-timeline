@@ -45,6 +45,7 @@ static void nextRefresh(){static LONG64 last=0;
   int n=smTestHz>0?max(1,(int)((smHz+smTestHz/2)/smTestHz)):1;           /* test only: behave like a slower monitor */
   while(n-->0){LONG64 a=now();if(out&&SUCCEEDED(out->WaitForVBlank())){LONG64 b=now();if((b-a)*10000>freq*2||(b-last)*2*smHz>freq){last=b;continue;}}   /* a sleeping display returns at once */
     if(FAILED(DwmFlush()))Sleep(1000/max(30,(int)smHz));last=now();}}
+bool smOldLook=false;
 void smInit(SmoothLog*l){L=l;LARGE_INTEGER q;QueryPerformanceFrequency(&q);freq=q.QuadPart;}
 static volatile LONG ready=0,starting=0;
 static bool device(){
@@ -164,7 +165,7 @@ bool smBarStart(HWND h,int part,int y,int x0,int x1,int k0,int k1,int pointer,vo
       static DWORD cl[CAP*BH],cm[CAP*BH],cr[CAP*BH];auto cap=[&](DWORD*q,int x,bool one){for(int j=0;j<BH;j++)for(int i=0;i<CAP;i++){int z=one?x:x-CAP/2+i;q[j*CAP+i]=px[j*w+max(0,min(w-1,z))];}};
       cap(cl,x0,false);cap(cm,(x0+x1)/2,true);cap(cr,x1,false);
       int tc=x0-CAP/2-3>k0+4?x0-CAP/2-3:x1+CAP/2+3<k1-4?x1+CAP/2+3:-1;                // a column of the bare track
-      DWORD tk[BH];for(int j=0;j<BH;j++){DWORD v=cm[j*CAP];tk[j]=tc>=0?px[j*w+tc]:(v>>16&255)>=60?0xFF303030:v;}   // thumb over the whole track: no bare column to copy
+      DWORD tk[BH];for(int j=0;j<BH;j++){DWORD v=cm[j*CAP];tk[j]=tc>=0?px[j*w+tc]:smOldLook?((v>>16&255)>=44?0xFF1D1D1D:v):(v>>16&255)>=60?0xFF303030:v;}   // thumb over the whole track: no bare column to copy
       {int l=max(k0,x0-CAP/2),t=min(min(k1,w-1),x1+CAP/2);
         for(int j=0;j<BH;j++)for(int i=0;i<CAP;i++){int u=i-CAP/2,v=j-BH/2;if(u*u+v*v>45){if(u<0)cl[j*CAP+i]=tk[j];else cr[j*CAP+i]=tk[j];}}   // around the handle: bare track
         for(int j=0;j<BH;j++){for(int i=l;i<=t;i++)px[j*w+i]=tk[j];}

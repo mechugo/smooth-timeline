@@ -1,0 +1,83 @@
+name: Something does not work
+description: The mods do not start, or something behaves wrong
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. These answers are what we need to find the cause.
+        Issues are public: hide client names, file names and personal data in your screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: What you did, what you expected and what happened instead. If a message appeared, copy its exact words.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: "In Timeline Tweaks 2.0.1 or newer: settings (the gear) > Report a problem > Copy report. Paste it here. It has no names of people, folders or projects, but it lists the files of other programs loaded in Premiere Pro: read it before you send it."
+      render: text
+  - type: dropdown
+    id: when
+    attributes:
+      label: Where is the problem?
+      options:
+        - The mods do not start
+        - Smooth timeline
+        - Mouse gestures (zoom, pan, playhead, monitors)
+        - The Timeline Tweaks window or its icon next to the clock
+        - Updates
+        - Premiere Pro froze or closed
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: premiere
+    attributes:
+      label: Premiere Pro version
+      description: "The full number. In Premiere Pro: Help > About Premiere Pro."
+      placeholder: "26.5.2"
+    validations:
+      required: true
+  - type: input
+    id: tweaks
+    attributes:
+      label: Timeline Tweaks version
+      description: It is in the settings of the program.
+      placeholder: "2.0.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: textarea
+    id: pc
+    attributes:
+      label: Your PC, only if you have no report
+      description: Windows build (press Windows + R and type winver), processor, graphics card, memory, and the resolution and refresh rate of your monitors.
+      placeholder: "24H2, build 26100.1234, Ryzen 7 5800X, RTX 3070, 32 GB, 2560x1440 at 144 Hz"
+  - type: input
+    id: antivirus
+    attributes:
+      label: Antivirus, only if you have no report
+      description: Which one you use, and whether it blocked something. In Windows Security, look at Protection history. Please do not turn your protection off to test.
+      placeholder: "Windows Security, nothing in the history"
+  - type: textarea
+    id: others
+    attributes:
+      label: Other plugins, mods or overlays
+      description: Anything else that runs inside or on top of Premiere Pro.
+  - type: textarea
+    id: files
+    attributes:
+      label: Screenshots or a recording
+      description: Drag the files here.

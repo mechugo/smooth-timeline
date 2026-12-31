@@ -21,7 +21,7 @@ int main(int argc, char** argv) {
 
     int result = ttw_set(pid, dll, off ? 0 : TTW_SMOOTH);                                       // the function you want
 
-    const char* say[] = { "done", "no access to Premiere Pro", "this is not Premiere Pro 2026 or 2027", "timeline_tweaks.dll not found", "could not start: open Premiere Pro again" };
+    const char* say[] = { "done", "no access to Premiere Pro", "this is not Premiere Pro 2022 to 2027", "timeline_tweaks.dll not found", "could not start: open Premiere Pro again" };
     printf("%s. On now: %d\n", say[result], ttw_get(pid));
     return result;
 }

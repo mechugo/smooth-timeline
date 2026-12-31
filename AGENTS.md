@@ -1,6 +1,6 @@
 # Instructions for AI assistants
 
-You are helping a person install, change or build on **Timeline Tweaks**, an unofficial program that loads a DLL into Adobe Premiere Pro 2026 or 2027 on Windows. The person decides; you explain first and act after they agree.
+You are helping a person install, change or build on **Timeline Tweaks**, an unofficial program that loads a DLL into Adobe Premiere Pro 2022 to 2027 on Windows. The person decides; you explain first and act after they agree.
 
 ## Before anything runs
 
@@ -8,7 +8,7 @@ You are helping a person install, change or build on **Timeline Tweaks**, an uno
 2. Read `sdk/timeline_tweaks.h` (the loader), `app/update.h` (the updates) and `src/main.cpp` (the hooks), and answer any question about them honestly.
 3. Check the requirements:
    - Windows 10 or 11, 64-bit
-   - Premiere Pro 2026 or 2027, version 26.x or 27.x: `(Get-Item "$env:ProgramFiles\Adobe\Adobe Premiere Pro *\Adobe Premiere Pro.exe").VersionInfo.FileVersion`
+   - Premiere Pro 2022 to 2027, version 22.x to 27.x: `(Get-Item "$env:ProgramFiles\Adobe\Adobe Premiere Pro *\Adobe Premiere Pro.exe").VersionInfo.FileVersion`
    - Visual Studio 2022 or Build Tools with "Desktop development with C++"
 
 ## Install

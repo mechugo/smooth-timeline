@@ -1,0 +1,16 @@
+name: Idea
+description: Suggest something new or a change
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like it to do?
+      description: Tell us what slows you down today. A screenshot or a recording helps.
+    validations:
+      required: true
+  - type: input
+    id: premiere
+    attributes:
+      label: Premiere Pro version
+      placeholder: "26.5.2"

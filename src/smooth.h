@@ -2,6 +2,7 @@
 // Uses DirectComposition on top of the timeline panel; mouse input is unaffected (it is not a window).
 #pragma once
 #include <windows.h>
+extern bool smOldLook;   // the interface up to 2024: darker scrollbars, thinner handles
 struct Tick{LONG64 t;float s,target;LONG kind,p;}; // kind 0 tick,1 new frame,2 hide,3 cancel
 struct SmoothLog{volatile LONG n,frames,rejects,cancels,errors,active,dx,err0,errBest,shows,za,zb,us;Tick t[20000];};
 void smInit(SmoothLog*);

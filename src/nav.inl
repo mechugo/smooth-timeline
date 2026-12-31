@@ -14,7 +14,7 @@ static LRESULT give(const MSG*src,tDisp f,HWND h,UINT id,int key,POINT s,int del
   LRESULT r=0;__try{r=core(&m,f);}__finally{ov=keep;}return r;}
 static bool on(int b){return (S->nav&b)&&S->mode;}
 static bool inTl(POINT c){return tl&&c.x>=0&&c.y>=0&&c.x<gR.right&&c.y<gR.bottom;}
-static bool tlKnown(){if(!tl||!IsWindow(tl)||gQ.left<=50||gR.bottom<=gQ.bottom)return false;if(!gTop||gTop>gQ.top-20)gTop=max(0,(int)gQ.top-43);return true;}
+static bool tlKnown(){if(!tl||!IsWindow(tl)||gQ.left<=50||gR.bottom<=gQ.bottom)return false;if(gTop<0||gTop>gQ.top-20)gTop=max(0,(int)gQ.top-43);return true;}
 static int rulerY(){return gQ.top-8;}                         // lower half of the ruler
 static void clickRuler(const MSG*m,tDisp f,int x){            // same as the user clicking the ruler there
   POINT p=scr(tl,x,rulerY());give(m,f,tl,WM_MOUSEMOVE,0,p);give(m,f,tl,WM_LBUTTONDOWN,LBT,p);give(m,f,tl,WM_LBUTTONUP,0,p);}
